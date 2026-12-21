@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>wesmal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0c0b10;--s1:#16141c;--s2:#211e2a;--s3:#2c2837;--ink:#f6f4f8;--mute:#9a94a6;--lime:#c8f560;--kcal:#ff6b4a;--p:#5ac8fa;--c:#ffcc4d;--f:#ff7aa8;--r:22px}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 Inter,Roboto,system-ui,sans-serif;overflow:hidden;user-select:none}
+button,input{font:inherit;color:inherit;border:0;background:none}
+button{cursor:pointer}
+input{user-select:text}
+svg{display:block}
+.app{position:fixed;inset:0;overflow:hidden}
+
+/* camera */
+.cam{position:absolute;inset:0;background:#000;overflow:hidden}
+.cam video,.cam img.frozen{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam img.frozen{display:none}
+.cam.frozen img.frozen{display:block}
+.shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55) 0,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 58%,rgba(0,0,0,.8) 100%);pointer-events:none}
+.top{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:14px 18px;z-index:3}
+.logo{font-weight:900;font-size:26px;letter-spacing:-.04em}
+.logo i{font-style:normal;color:var(--lime)}
+.iconbtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.12);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.iconbtn svg{width:22px;height:22px}
+.iconbtn.on{background:var(--lime);color:#111}
+
+.finder{position:absolute;left:12%;right:12%;top:22%;aspect-ratio:1;pointer-events:none;z-index:2}
+.finder b{position:absolute;width:44px;height:44px;border:3.5px solid rgba(255,255,255,.95);transition:border-color .3s}
+.finder b:nth-child(1){top:0;left:0;border-right:0;border-bottom:0;border-top-left-radius:22px}
+.finder b:nth-child(2){top:0;right:0;border-left:0;border-bottom:0;border-top-right-radius:22px}
+.finder b:nth-child(3){bottom:0;left:0;border-right:0;border-top:0;border-bottom-left-radius:22px}
+.finder b:nth-child(4){bottom:0;right:0;border-left:0;border-top:0;border-bottom-right-radius:22px}
+.finder .scan{position:absolute;left:4%;right:4%;height:3px;top:0;border-radius:3px;background:var(--lime);box-shadow:0 0 24px 6px rgba(200,245,96,.55);opacity:0}
+.busy .finder b{border-color:var(--lime)}
+.busy .finder .scan{opacity:1;animation:sweep 1.6s ease-in-out infinite alternate}
+@keyframes sweep{from{top:2%}to{top:97%}}
+.tip{position:absolute;left:0;right:0;top:calc(22% - 44px);text-align:center;font-weight:600;font-size:15px;color:rgba(255,255,255,.92);text-shadow:0 1px 8px rgba(0,0,0,.6);z-index:2;pointer-events:none}
+
+.bottom{position:absolute;left:0;right:0;bottom:0;padding:0 22px 26px;z-index:3;display:grid;gap:22px;justify-items:center}
+.seg{display:flex;background:rgba(0,0,0,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:99px;padding:4px;position:relative}
+.seg button{position:relative;z-index:1;height:40px;padding:0 20px;font-weight:700;font-size:14px;color:rgba(255,255,255,.75);border-radius:99px;transition:color .25s}
+.seg button[aria-pressed=true]{color:#111}
+.seg .pill{position:absolute;top:4px;bottom:4px;border-radius:99px;background:var(--lime);transition:left .3s cubic-bezier(.3,1.3,.5,1),width .3s}
+.ctrls{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;width:100%;max-width:360px}
+.ctrls .iconbtn{width:56px;height:56px}
+.shutter{justify-self:center;width:84px;height:84px;border-radius:50%;border:4px solid #fff;display:grid;place-items:center;transition:transform .15s}
+.shutter span{width:66px;height:66px;border-radius:50%;background:#fff;transition:transform .15s,background .3s}
+.shutter:active span{transform:scale(.88)}
+.busy .shutter span{background:var(--lime);animation:pulse 1s ease-in-out infinite alternate}
+@keyframes pulse{to{transform:scale(.8)}}
+.status{position:absolute;left:0;right:0;top:calc(22% + 76vw*1 + 18px);text-align:center;z-index:3;pointer-events:none}
+.status span{display:inline-block;padding:9px 16px;border-radius:99px;background:rgba(0,0,0,.6);backdrop-filter:blur(10px);font-weight:600;font-size:14px}
+.status span:empty{display:none}
+.nocam{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:40px;color:var(--mute);background:radial-gradient(circle at 50% 35%,#1f1b2a,#0c0b10 70%)}
+.nocam.show{display:grid}
+.nocam b{display:block;color:var(--ink);font-size:20px;margin-bottom:8px}
+
+/* sheet */
+.veil{position:absolute;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .3s;z-index:9}
+.veil.show{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:92%;background:var(--s1);border-radius:30px 30px 0 0;z-index:10;transform:translateY(105%);transition:transform .42s cubic-bezier(.2,1,.3,1);display:flex;flex-direction:column;box-shadow:0 -20px 60px rgba(0,0,0,.5)}
+.sheet.show{transform:none}
+.grab{width:44px;height:5px;border-radius:5px;background:var(--s3);margin:10px auto 4px;flex:none}
+.sc{overflow-y:auto;padding:10px 20px 20px;overscroll-behavior:contain}
+.foot{padding:12px 20px 18px;display:grid;grid-template-columns:auto 1fr;gap:10px;border-top:1px solid var(--s2);flex:none}
+
+.head{display:flex;align-items:flex-start;gap:12px;justify-content:space-between}
+.dish{font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.conf{flex:none;font-size:12px;font-weight:700;padding:6px 10px;border-radius:99px;background:var(--s2);color:var(--mute);margin-top:3px}
+.conf.hoch{color:var(--lime)}.conf.niedrig{color:var(--kcal)}
+
+.hero{margin:18px 0 14px;padding:20px;border-radius:var(--r);background:linear-gradient(135deg,#ff6b4a 0%,#ff8a3d 100%);color:#1a0d08;display:flex;align-items:flex-end;justify-content:space-between;cursor:pointer;position:relative;overflow:hidden}
+.hero .big{font-size:64px;font-weight:900;letter-spacing:-.05em;line-height:.9}
+.hero .lbl{font-weight:700;font-size:15px;opacity:.75;margin-top:6px}
+.hero .cp{font-size:12px;font-weight:700;background:rgba(0,0,0,.14);padding:6px 10px;border-radius:99px}
+.macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.mac{background:var(--s2);border-radius:18px;padding:14px 12px;cursor:pointer;position:relative;overflow:hidden;text-align:left}
+.mac .v{font-size:24px;font-weight:800;letter-spacing:-.03em}
+.mac .v small{font-size:14px;font-weight:600;color:var(--mute);margin-left:2px}
+.mac .n{font-size:13px;color:var(--mute);font-weight:600;margin-top:2px}
+.mac .bar{height:5px;border-radius:5px;background:var(--s3);margin-top:10px;overflow:hidden}
+.mac .bar i{display:block;height:100%;border-radius:5px;transition:width .5s cubic-bezier(.2,1,.3,1)}
+.mac.p i{background:var(--p)}.mac.c i{background:var(--c)}.mac.f i{background:var(--f)}
+.mac.p .v{color:var(--p)}.mac.c .v{color:var(--c)}.mac.f .v{color:var(--f)}
+.hint{font-size:12.5px;color:var(--mute);text-align:center;margin:10px 0 4px}
+.flash{animation:flash .5s}
+@keyframes flash{0%{filter:brightness(1.5)}100%{filter:none}}
+
+h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-transform:none}
+.items{display:grid;gap:8px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--s2);border-radius:18px;padding:12px 12px 12px 16px}
+.it .nm{font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it .mm{font-size:12.5px;color:var(--mute);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .mm b{color:var(--ink);font-weight:700}
+.step{display:flex;align-items:center;background:var(--s3);border-radius:14px}
+.step button{width:38px;height:42px;font-size:20px;font-weight:600;color:var(--mute);display:grid;place-items:center}
+.step input{width:52px;text-align:center;font-weight:700;font-size:16px;background:none;outline:none;-moz-appearance:textfield}
+.step input::-webkit-inner-spin-button{display:none}
+.step em{font-style:normal;font-size:12px;color:var(--mute);margin-right:2px}
+.it.gone{opacity:.35}
+
+.fix{display:flex;gap:8px;margin-top:18px;background:var(--s2);border-radius:18px;padding:6px 6px 6px 16px;align-items:center}
+.fix input{flex:1;min-width:0;height:44px;outline:none;font-size:16px}
+.fix input::placeholder{color:#6f697b}
+.fix button{width:44px;height:44px;border-radius:14px;background:var(--lime);color:#111;display:grid;place-items:center;flex:none}
+.fix button:disabled{opacity:.4}
+.fix svg{width:20px;height:20px}
+.note{font-size:13px;color:var(--mute);margin-top:12px;line-height:1.5}
+
+.btn{height:58px;border-radius:18px;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .12s}
+.btn:active{transform:scale(.97)}
+.btn.main{background:var(--lime);color:#111}
+.btn.alt{background:var(--s2);width:58px}
+.btn svg{width:22px;height:22px}
+
+/* settings */
+.set h2{font-size:26px;font-weight:900;letter-spacing:-.03em;margin:6px 0 6px}
+.set p{color:var(--mute);font-size:15px;line-height:1.5}
+.steps{display:grid;gap:10px;margin:18px 0}
+.steps>div{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start;font-size:15px}
+.steps span{width:30px;height:30px;border-radius:50%;background:var(--s2);display:grid;place-items:center;font-weight:800;font-size:14px;color:var(--lime)}
+.field{background:var(--s2);border-radius:18px;padding:4px 6px 4px 16px;display:flex;align-items:center;gap:6px;margin-top:8px}
+.field input{flex:1;min-width:0;height:50px;outline:none;font-size:16px}
+.field button{height:42px;padding:0 14px;border-radius:12px;background:var(--s3);font-weight:700;font-size:14px}
+.link{color:var(--lime);font-weight:700;text-decoration:none}
+.small{font-size:13px;color:var(--mute);margin-top:10px}
+.ok{color:var(--lime)}.bad{color:var(--kcal)}
+.row2{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+.chip{height:40px;padding:0 14px;border-radius:99px;background:var(--s2);font-weight:600;font-size:14px}
+.chip[aria-pressed=true]{background:var(--lime);color:#111}
+
+/* updates */
+.ver{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:26px;padding-top:18px;border-top:1px solid var(--s2)}
+.ver b{font-weight:800}.ver span{color:var(--mute);font-size:14px}
+.ver .chip{height:44px;padding:0 16px}
+.notes{white-space:pre-wrap;background:var(--s2);border-radius:16px;padding:14px;margin-top:14px;font-size:14px;color:var(--mute);max-height:30vh;overflow:auto;user-select:text}
+.notes:empty{display:none}
+.prog{height:10px;border-radius:10px;background:var(--s2);margin-top:18px;overflow:hidden;display:none}
+.prog.show{display:block}
+.prog i{display:block;height:100%;width:0;background:var(--lime);border-radius:10px;transition:width .2s}
+.prog.ind i{width:35%;animation:ind 1.1s ease-in-out infinite}
+@keyframes ind{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
+/* toast */
+.toast{position:absolute;left:50%;top:74px;transform:translate(-50%,-24px);opacity:0;visibility:hidden;background:var(--ink);color:#111;font-weight:700;font-size:15px;padding:12px 18px;border-radius:99px;z-index:20;transition:transform .35s cubic-bezier(.2,1.3,.4,1),opacity .25s,visibility .25s;display:flex;gap:8px;align-items:center;white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.toast.show{transform:translate(-50%,0);opacity:1;visibility:visible}
+.toast svg{width:18px;height:18px;color:#2a9d3a}.toast.err svg{display:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="cam" id="cam">
+    <video id="vid" playsinline muted autoplay></video>
+    <img class="frozen" id="frozen" alt="">
+    <div class="nocam" id="nocam"><div><b>Kamera nicht verfügbar</b>Erlaube den Kamerazugriff in den Einstellungen oder wähle ein Foto aus der Galerie.</div></div>
+  </div>
+  <div class="shade"></div>
+  <div class="top">
+    <div class="logo">wesmal<i>.</i></div>
+    <button class="iconbtn" id="gear" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+  <div class="finder"><b></b><b></b><b></b><b></b><div class="scan"></div></div>
+  <div class="status"><span id="status"></span></div>
+  <div class="bottom">
+    <div class="seg" id="seg"><div class="pill" id="pill"></div><button data-m="meal" aria-pressed="true">Mahlzeit</button><button data-m="label" aria-pressed="false">Nährwerttabelle</button></div>
+    <div class="ctrls">
+      <button class="iconbtn" id="gal" aria-label="Foto aus Galerie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg></button>
+      <button class="shutter" id="shoot" aria-label="Foto aufnehmen"><span></span></button>
+      <button class="iconbtn" id="torch" aria-label="Licht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></button>
+    </div>
+  </div>
+  <input type="file" id="file" accept="image/*" hidden>
+
+  <div class="veil" id="veil"></div>
+
+  <div class="sheet" id="res" role="dialog" aria-label="Ergebnis">
+    <div class="grab"></div>
+    <div class="sc">
+      <div class="head"><div class="dish" id="dish"></div><div class="conf" id="conf"></div></div>
+      <div class="hero" id="hero" data-copy="kcal"><div><div class="big" id="kcal">0</div><div class="lbl">Kalorien</div></div><div class="cp">Tippen = kopieren</div></div>
+      <div class="macros" id="macros"></div>
+      <div class="hint">Tippe auf einen Wert, um nur diese Zahl zu kopieren</div>
+      <h3>Zutaten · Menge anpassen</h3>
+      <div class="items" id="items"></div>
+      <div class="fix"><input id="fix" placeholder="Korrektur, z. B. „2 Eier, ohne Soße“" enterkeyhint="send"><button id="fixGo" aria-label="Neu berechnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+      <div class="note" id="note"></div>
+    </div>
+    <div class="foot">
+      <button class="btn alt" id="again" aria-label="Neuer Scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></button>
+      <button class="btn main" id="copyAll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>Für Yazio kopieren</button>
+    </div>
+  </div>
+
+  <div class="sheet set" id="set" role="dialog" aria-label="Einstellungen">
+    <div class="grab"></div>
+    <div class="sc">
+      <h2>Einrichten</h2>
+      <p>wesmal nutzt Gemini, um dein Essen zu erkennen. Dafür brauchst du einen eigenen API-Key, kostenlos und in einer Minute erledigt.</p>
+      <div class="steps">
+        <div><span>1</span><div>Öffne <a class="link" href="#" id="aistudio">aistudio.google.com/apikey</a> und melde dich mit Google an</div></div>
+        <div><span>2</span><div>Tippe auf „API-Schlüssel erstellen“ und kopiere ihn</div></div>
+        <div><span>3</span><div>Hier einfügen und speichern</div></div>
+      </div>
+      <div class="field"><input id="key" type="password" placeholder="Gemini API-Key" autocomplete="off" spellcheck="false"><button id="paste">Einfügen</button></div>
+      <div class="small" id="keyMsg"></div>
+      <h3>Kopierformat</h3>
+      <div class="row2" id="fmt">
+        <button class="chip" data-f="full" aria-pressed="true">Mit Zutaten</button>
+        <button class="chip" data-f="short" aria-pressed="false">Nur Gesamtwerte</button>
+      </div>
+      <p class="small">Dein Key bleibt nur auf diesem Handy. Fotos gehen zur Auswertung direkt an Google.</p>
+      <div class="ver"><div><b>wesmal</b> <span id="ver"></span></div><button class="chip" id="chk">Nach Updates suchen</button></div>
+      <div class="small" id="updMsg"></div>
+    </div>
+    <div class="foot" style="grid-template-columns:1fr">
+      <button class="btn main" id="saveKey">Speichern</button>
+    </div>
+  </div>
+
+  <div class="sheet set" id="upd" role="dialog" aria-label="Update">
+    <div class="grab"></div>
+    <div class="sc">
+      <h2>Update verfügbar</h2>
+      <p id="updVer"></p>
+      <div class="notes" id="updNotes"></div>
+      <div class="prog" id="prog"><i id="progI"></i></div>
+      <div class="small" id="dlMsg"></div>
+    </div>
+    <div class="foot" style="grid-template-columns:auto 1fr">
+      <button class="btn alt" id="later" style="width:auto;padding:0 18px;font-size:15px">Später</button>
+      <button class="btn main" id="doUpd">Jetzt installieren</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span id="toastT"></span></div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const A = window.Android;
+const store = {get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+const r0 = n => Math.round(Number(n)||0);
+const r1 = n => Math.round((Number(n)||0)*10)/10;
+const de = n => r1(n).toLocaleString('de-DE');
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const buzz = () => { try { A ? A.haptic() : navigator.vibrate?.(12); } catch {} };
+
+let mode='meal', stream=null, track=null, torchOn=false, img=null, res=null, busy=false, fmt=store.get('fmt','full');
+
+/* ---------- toast & status ---------- */
+let tt;
+const toast = (t,err) => { $('toastT').textContent=t; $('toast').classList.toggle('err',!!err); $('toast').classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>$('toast').classList.remove('show'),1700); };
+const status = t => { $('status').textContent=t||''; };
+const copy = (text,label) => {
+  buzz();
+  if (A) { A.copy(text); toast(label); return; }
+  navigator.clipboard?.writeText(text).then(()=>toast(label),()=>toast('Kopieren nicht möglich',1));
+};
+
+/* ---------- mode switch ---------- */
+const placePill = () => { const b=$('seg').querySelector('[aria-pressed=true]'); $('pill').style.left=b.offsetLeft+'px'; $('pill').style.width=b.offsetWidth+'px'; };
+$('seg').onclick = e => {
+  const m=e.target.dataset.m; if(!m||busy) return;
+  mode=m; buzz();
+  $('seg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+  placePill();
+};
+
+/* ---------- camera ---------- */
+const startCam = async () => {
+  if (stream) return;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    $('vid').srcObject = stream; track = stream.getVideoTracks()[0];
+    $('nocam').classList.remove('show');
+    const caps = track.getCapabilities?.() || {};
+    $('torch').style.visibility = caps.torch ? 'visible' : 'hidden';
+  } catch (e) { $('nocam').classList.add('show'); $('torch').style.visibility='hidden'; }
+};
+const stopCam = () => { stream?.getTracks().forEach(t=>t.stop()); stream=null; track=null; torchOn=false; $('torch').classList.remove('on'); };
+window.wesmalPause = stopCam;
+window.wesmalResume = () => { if (!$('cam').classList.contains('frozen')) startCam(); };
+
+$('torch').onclick = async () => {
+  if (!track) return; torchOn=!torchOn; buzz();
+  try { await track.applyConstraints({advanced:[{torch:torchOn}]}); $('torch').classList.toggle('on',torchOn); } catch { torchOn=false; }
+};
+
+const toJpeg = (src,w,h) => { const s=Math.min(1,1400/Math.max(w,h)); const c=document.createElement('canvas'); c.width=Math.round(w*s); c.height=Math.round(h*s); c.getContext('2d').drawImage(src,0,0,c.width,c.height); return c.toDataURL('image/jpeg',.86); };
+
+$('shoot').onclick = () => {
+  if (busy) return;
+  if (!key()) { openSheet('set'); return; }
+  const v=$('vid');
+  if (!stream || !v.videoWidth) { $('file').click(); return; }
+  buzz();
+  img = toJpeg(v,v.videoWidth,v.videoHeight);
+  freeze(img); analyze();
+};
+$('gal').onclick = () => { if(!busy){ if(!key()){openSheet('set');return;} $('file').click(); } };
+$('file').onchange = e => {
+  const f=e.target.files[0]; e.target.value=''; if(!f) return;
+  const u=URL.createObjectURL(f), im=new Image();
+  im.onload=()=>{ img=toJpeg(im,im.naturalWidth,im.naturalHeight); URL.revokeObjectURL(u); freeze(img); analyze(); };
+  im.onerror=()=>{ URL.revokeObjectURL(u); toast('Bild konnte nicht geöffnet werden',1); };
+  im.src=u;
+};
+const freeze = src => { $('frozen').src=src; $('cam').classList.add('frozen'); stopCam(); };
+const unfreeze = () => { $('cam').classList.remove('frozen'); img=null; startCam(); };
+
+/* ---------- Gemini ---------- */
+const key = () => store.get('gkey','').trim();
+const API = 'https://generativelanguage.googleapis.com/v1beta/';
+const pickModel = async () => {
+  const cached = store.get('gmodel','');
+  if (cached) return cached;
+  try {
+    const r = await fetch(API+'models?pageSize=200',{headers:{'x-goog-api-key':key()}});
+    if (!r.ok) throw 0;
+    const j = await r.json();
+    const ok = (j.models||[]).filter(m=>/flash/.test(m.name)&&(m.supportedGenerationMethods||[]).includes('generateContent')&&!/lite|image|tts|live|audio|thinking|exp|embed|8b|robotics|computer/.test(m.name));
+    const ver = n => parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/)||[])[1]||0);
+    ok.sort((a,b)=> (ver(b.name)-ver(a.name)) || (/preview/.test(a.name)-/preview/.test(b.name)) || (/latest/.test(b.name)-/latest/.test(a.name)));
+    const m = ok[0]?.name?.replace('models/','') || 'gemini-2.5-flash';
+    store.set('gmodel',m); return m;
+  } catch { return 'gemini-2.5-flash'; }
+};
+
+const SCHEMA = `Antworte NUR mit JSON:
+{"gericht":"kurzer deutscher Name","items":[{"name":"Lebensmittel","gramm":Zahl,"kcal":Zahl,"eiweiss":Zahl,"kohlenhydrate":Zahl,"fett":Zahl}],"sicherheit":"hoch"|"mittel"|"niedrig","hinweis":"ein kurzer Satz auf Deutsch"}
+Die Nährwerte jedes Eintrags gelten für genau dessen Grammzahl (nicht pro 100 g). Nur Zahlen ohne Einheit. Ist kein Essen und keine Nährwerttabelle zu sehen: "items":[] und Grund im hinweis.`;
+const prompt = (fix,prev) => {
+  let s = mode==='meal'
+    ? 'Du bist Ernährungsexperte. Erkenne auf dem Foto jede Komponente der Mahlzeit einzeln (z. B. Reis, Hähnchen, Soße, Öl), schätze eine realistische Portion in Gramm und die Nährwerte dafür. Nutze Teller, Besteck oder Hände als Größenhinweis. Denk an verstecktes Fett wie Bratöl, Butter oder Dressing.'
+    : 'Lies die Nährwerttabelle bzw. Verpackung auf dem Foto exakt ab. Gib genau einen Eintrag zurück: name = Produktname (falls erkennbar), gramm = 100, Werte pro 100 g bzw. 100 ml. Nennt der Nutzer eine gegessene Menge, rechne darauf um.';
+  s += '\n\n'+SCHEMA;
+  if (prev) s += `\n\nDeine bisherige Schätzung:\n${JSON.stringify(prev)}\nKorrektur vom Nutzer: "${fix}". Gib die vollständige korrigierte Schätzung zurück.`;
+  return s;
+};
+const callGemini = async (text, retry=true) => {
+  const model = await pickModel();
+  const body = {contents:[{role:'user',parts:[{text},{inline_data:{mime_type:'image/jpeg',data:img.split(',')[1]}}]}],generationConfig:{responseMimeType:'application/json',temperature:.2}};
+  const r = await fetch(API+'models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key()},body:JSON.stringify(body)});
+  const j = await r.json().catch(()=>({}));
+  if (!r.ok) {
+    if ((r.status===404||(r.status===400&&/model/i.test(j.error?.message||''))) && retry) { store.set('gmodel',''); return callGemini(text,false); }
+    const e = new Error(j.error?.message||('Fehler '+r.status)); e.status=r.status; throw e;
+  }
+  const out = (j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
+  const m = out.match(/\{[\s\S]*\}/);
+  if (!m) throw new Error('Keine Antwort erhalten. Nochmal versuchen.');
+  return JSON.parse(m[0]);
+};
+
+const clean = v => ({
+  dish:String(v?.gericht||'Mahlzeit').slice(0,70), conf:String(v?.sicherheit||'').toLowerCase(), note:String(v?.hinweis||'').slice(0,300),
+  items:(Array.isArray(v?.items)?v.items:[]).map(i=>{const g=Math.max(0,+i.gramm||0);const b={g:g||1,kcal:Math.max(0,+i.kcal||0),p:Math.max(0,+i.eiweiss||0),c:Math.max(0,+i.kohlenhydrate||0),f:Math.max(0,+i.fett||0)};return{name:String(i.name||'Unbekannt').slice(0,60),g,b,on:true}})
+});
+const raw = () => ({gericht:res.dish,items:res.items.filter(i=>i.on).map(i=>{const v=val(i);return{name:i.name,gramm:r0(i.g),kcal:r0(v.kcal),eiweiss:r1(v.p),kohlenhydrate:r1(v.c),fett:r1(v.f)}})});
+
+const analyze = async (fix) => {
+  busy=true; $('app').classList.add('busy'); buzz();
+  status(fix ? 'Wird korrigiert …' : (mode==='meal'?'Erkenne Essen …':'Lese Nährwerte …'));
+  try {
+    const v = await callGemini(prompt(fix, fix?raw():null));
+    const c = clean(v);
+    if (!c.items.length) { status(''); toast(c.note || 'Kein Essen erkannt',1); closeSheet(); unfreeze(); }
+    else { res=c; status(''); render(true); openSheet('res'); buzz(); }
+  } catch (e) {
+    status('');
+    const msg = e.status===429 ? 'Limit erreicht, kurz warten' : (e.status===400||e.status===403) && /key|API_KEY|permission/i.test(e.message) ? 'API-Key ungültig' : (e instanceof TypeError ? 'Keine Internetverbindung' : e.message.slice(0,60));
+    toast(msg,1);
+    if (/Key/.test(msg)) openSheet('set'); else if (fix && res) openSheet('res'); else unfreeze();
+  } finally { busy=false; $('app').classList.remove('busy'); }
+};
+
+/* ---------- result ---------- */
+const val = i => { const k=i.g/i.b.g; return {kcal:i.b.kcal*k,p:i.b.p*k,c:i.b.c*k,f:i.b.f*k}; };
+const tot = () => res.items.filter(i=>i.on).reduce((a,i)=>{const v=val(i);a.kcal+=v.kcal;a.p+=v.p;a.c+=v.c;a.f+=v.f;return a},{kcal:0,p:0,c:0,f:0});
+
+let shown=0, raf;
+const countTo = to => { cancelAnimationFrame(raf); const from=shown, t0=performance.now(); const step=t=>{const k=Math.min(1,(t-t0)/600),e=1-Math.pow(1-k,3);shown=from+(to-from)*e;$('kcal').textContent=r0(shown).toLocaleString('de-DE');if(k<1)raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step); };
+
+const MAC=[['p','Eiweiß'],['c','Kohlenhydrate'],['f','Fett']];
+const update = (anim) => {
+  const t=tot();
+  if (anim) countTo(t.kcal); else { shown=t.kcal; $('kcal').textContent=r0(t.kcal).toLocaleString('de-DE'); }
+  const kc = t.p*4+t.c*4+t.f*9 || 1;
+  $('macros').innerHTML = MAC.map(([k,n])=>`<button class="mac ${k}" data-copy="${k}"><div class="v">${esc(de(t[k]))}<small>g</small></div><div class="n">${n}</div><div class="bar"><i style="width:${Math.round((k==='f'?t[k]*9:t[k]*4)/kc*100)}%"></i></div></button>`).join('');
+  res.items.forEach((i,n)=>{const el=document.querySelector(`[data-mm="${n}"]`); if(el){const v=val(i); el.innerHTML=`<b>${r0(v.kcal)} kcal</b> · E ${esc(de(v.p))} · K ${esc(de(v.c))} · F ${esc(de(v.f))}`;}});
+};
+const render = (anim) => {
+  $('dish').textContent=res.dish;
+  $('conf').textContent=res.conf?('Sicherheit '+res.conf):''; $('conf').className='conf '+res.conf; $('conf').style.display=res.conf?'':'none';
+  $('note').textContent=res.note;
+  $('items').innerHTML=res.items.map((i,n)=>`<div class="it${i.on?'':' gone'}" data-n="${n}"><div><div class="nm">${esc(i.name)}</div><div class="mm" data-mm="${n}"></div></div><div class="step"><button data-d="-1" aria-label="weniger">−</button><input type="number" inputmode="numeric" value="${r0(i.g)}" data-g="${n}" aria-label="Gramm"><em>g</em><button data-d="1" aria-label="mehr">+</button></div></div>`).join('');
+  update(anim);
+};
+$('items').addEventListener('click',e=>{
+  const b=e.target.closest('[data-d]'); if(!b) return;
+  const n=+b.closest('[data-n]').dataset.n, i=res.items[n], d=+b.dataset.d;
+  const stepSz = i.g>=200?25:i.g>=50?10:5;
+  i.g=Math.max(0,Math.round((i.g+d*stepSz)/stepSz)*stepSz);
+  b.parentElement.querySelector('input').value=i.g; buzz(); update();
+});
+$('items').addEventListener('input',e=>{ const n=e.target.dataset.g; if(n==null) return; res.items[n].g=Math.max(0,+e.target.value||0); update(); });
+
+const fullText = () => {
+  const t=tot(), on=res.items.filter(i=>i.on);
+  const total=`${r0(t.kcal)} kcal · Eiweiß ${de(t.p)} g · Kohlenhydrate ${de(t.c)} g · Fett ${de(t.f)} g`;
+  if (fmt==='short') return `${res.dish}: ${total}`;
+  return `${res.dish}\n${on.map(i=>{const v=val(i);return `• ${i.name} (${r0(i.g)} g): ${r0(v.kcal)} kcal, E ${de(v.p)} g, K ${de(v.c)} g, F ${de(v.f)} g`}).join('\n')}\n\nGesamt: ${total}`;
+};
+$('copyAll').onclick = () => copy(fullText(),'In die Zwischenablage kopiert');
+$('res').addEventListener('click',e=>{
+  const el=e.target.closest('[data-copy]'); if(!el) return;
+  const k=el.dataset.copy, t=tot();
+  const v = k==='kcal' ? String(r0(t.kcal)) : de(t[k]).replace(/\./g,'');
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  copy(v, (k==='kcal'?'Kalorien':MAC.find(m=>m[0]===k)[1])+' kopiert: '+v);
+});
+const sendFix = () => { const t=$('fix').value.trim(); if(!t||busy||!img) return; $('fix').value=''; $('fix').blur(); closeSheet(); analyze(t); };
+$('fixGo').onclick = sendFix;
+$('fix').addEventListener('keydown',e=>{ if(e.key==='Enter') sendFix(); });
+$('again').onclick = () => { closeSheet(); res=null; unfreeze(); };
+
+/* ---------- sheets ---------- */
+let open=null;
+const openSheet = id => { if(open&&open!==id) $(open).classList.remove('show'); open=id; $(id).classList.add('show'); $('veil').classList.add('show'); if(id==='set') fillSet(); };
+const closeSheet = () => { if(!open) return; $(open).classList.remove('show'); $('veil').classList.remove('show'); open=null; };
+$('veil').onclick = () => { if(open==='set'&&!key()) return; closeSheet(); };
+$('gear').onclick = () => openSheet('set');
+window.wesmalBack = () => {
+  if (open==='set' && key()) { closeSheet(); if(res&&img) openSheet('res'); return true; }
+  if (open==='upd') { closeSheet(); if(res&&img) openSheet('res'); return true; }
+  if (open==='res') { closeSheet(); res=null; unfreeze(); return true; }
+  if ($('cam').classList.contains('frozen') && !busy) { unfreeze(); return true; }
+  return false;
+};
+// swipe down to close
+document.querySelectorAll('.sheet').forEach(sh=>{
+  let y0=null,dy=0; const g=sh.querySelector('.grab'), sc=sh.querySelector('.sc');
+  sh.addEventListener('touchstart',e=>{ if(e.target===g||sc.scrollTop<=0) {y0=e.touches[0].clientY;dy=0;} },{passive:true});
+  sh.addEventListener('touchmove',e=>{ if(y0===null) return; dy=e.touches[0].clientY-y0; if(dy>0){sh.style.transition='none';sh.style.transform=`translateY(${dy}px)`;} },{passive:true});
+  sh.addEventListener('touchend',()=>{ if(y0===null) return; sh.style.transition='';sh.style.transform=''; if(dy>110) window.wesmalBack(); y0=null; });
+});
+
+/* ---------- settings ---------- */
+const fillSet = () => { $('key').value=key(); $('keyMsg').textContent=''; $('fmt').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.f===fmt)); };
+$('aistudio').onclick = e => { e.preventDefault(); const u='https://aistudio.google.com/apikey'; A ? A.open(u) : window.open(u); };
+$('paste').onclick = async () => { try { const t=await navigator.clipboard.readText(); if(t) $('key').value=t.trim(); } catch { $('key').focus(); toast('Lange tippen → Einfügen'); } };
+$('fmt').onclick = e => { const f=e.target.dataset.f; if(!f) return; fmt=f; store.set('fmt',f); fillSet(); };
+$('saveKey').onclick = async () => {
+  const k=$('key').value.trim();
+  if (!k) { $('keyMsg').className='small bad'; $('keyMsg').textContent='Bitte zuerst einen Key einfügen.'; return; }
+  $('keyMsg').className='small'; $('keyMsg').textContent='Prüfe Key …';
+  try {
+    const r = await fetch(API+'models?pageSize=1',{headers:{'x-goog-api-key':k}});
+    if (!r.ok) throw new Error(r.status);
+    store.set('gkey',k); store.set('gmodel','');
+    const m = await pickModel();
+    $('keyMsg').className='small ok'; $('keyMsg').textContent='Passt! Modell: '+m;
+    buzz(); setTimeout(()=>{ closeSheet(); toast('Bereit zum Scannen'); }, 700);
+  } catch (e) {
+    $('keyMsg').className='small bad';
+    $('keyMsg').textContent = e instanceof TypeError ? 'Keine Internetverbindung.' : 'Dieser Key funktioniert nicht. Bitte nochmal kopieren.';
+  }
+};
+
+/* ---------- updates (GitHub Releases) ---------- */
+const REPO = '__REPO__';
+const myVer = (()=>{ try { return A?.version?.() || '0'; } catch { return '0'; } })();
+const vnum = v => String(v).replace(/^v/i,'').split(/[.\-+]/).map(x=>parseInt(x)||0);
+const newer = (a,b) => { const x=vnum(a), y=vnum(b); for(let i=0;i<Math.max(x.length,y.length);i++){ if((x[i]||0)!==(y[i]||0)) return (x[i]||0)>(y[i]||0); } return false; };
+let upd=null;
+const checkUpdate = async manual => {
+  const msg = t => { $('updMsg').textContent=t; };
+  if (manual) { msg('Suche nach Updates …'); $('chk').disabled=true; }
+  try {
+    const r = await fetch('https://api.github.com/repos/'+REPO+'/releases/latest',{headers:{Accept:'application/vnd.github+json'},cache:'no-store'});
+    if (r.status===404) { if(manual) msg('Noch keine Version veröffentlicht.'); return; }
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    store.set('updCheck',String(Date.now()));
+    const apk = (j.assets||[]).find(a=>/\.apk$/i.test(a.name));
+    if (!apk || !newer(j.tag_name,myVer)) { if(manual) msg('Du hast die neueste Version ('+myVer+').'); return; }
+    upd = { ver:String(j.tag_name).replace(/^v/i,''), url:apk.browser_download_url, notes:String(j.body||'').slice(0,1500), mb:(apk.size/1048576).toFixed(1) };
+    msg('');
+    $('updVer').textContent = 'Version '+upd.ver+' ist da. Du hast '+myVer+'. Größe: '+upd.mb.replace('.',',')+' MB';
+    $('updNotes').textContent = upd.notes;
+    $('prog').className='prog'; $('dlMsg').textContent=''; $('doUpd').disabled=false; $('doUpd').textContent='Jetzt installieren';
+    if (manual || !open) openSheet('upd');
+  } catch (e) { if (manual) msg(e instanceof TypeError ? 'Keine Internetverbindung.' : 'Update-Suche fehlgeschlagen ('+e.message+').'); }
+  finally { $('chk').disabled=false; }
+};
+$('chk').onclick = () => { buzz(); checkUpdate(true); };
+$('later').onclick = () => window.wesmalBack();
+$('doUpd').onclick = () => {
+  if (!upd) return;
+  if (!A?.install) { window.open(upd.url); return; }
+  buzz(); $('doUpd').disabled=true; $('doUpd').textContent='Lädt …';
+  $('prog').className='prog show ind'; $('dlMsg').textContent='Update wird heruntergeladen …';
+  A.install(upd.url);
+};
+window.wesmalDl = p => {
+  const n=+p; const pr=$('prog');
+  if (n>=0) { pr.className='prog show'; $('progI').style.width=n+'%'; $('dlMsg').textContent = n>=100 ? 'Fertig. Android fragt gleich, ob du installieren willst.' : 'Lädt … '+n+' %'; }
+  if (n>=100) { $('doUpd').textContent='Installiert gleich …'; }
+};
+window.wesmalDlFail = m => {
+  $('prog').className='prog'; $('doUpd').disabled=false; $('doUpd').textContent='Nochmal versuchen';
+  $('dlMsg').textContent = m==='perm' ? 'Erlaube bei „Unbekannte Apps installieren“ einmal wesmal, komm zurück und tippe nochmal.' : 'Hat nicht geklappt: '+m;
+};
+$('ver').textContent = 'Version '+myVer;
+if (A && REPO.indexOf('__')<0 && Date.now()-(+store.get('updCheck','0'))>6*3600e3) setTimeout(()=>checkUpdate(false),2500);
+
+/* ---------- boot ---------- */
+requestAnimationFrame(placePill);
+addEventListener('resize',placePill);
+document.fonts?.ready.then(placePill);
+startCam();
+if (!key()) setTimeout(()=>openSheet('set'),400);
+}
+</script>
+</body>
+</html>

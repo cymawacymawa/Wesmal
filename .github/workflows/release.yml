@@ -1,0 +1,36 @@
+name: Release
+
+# Neue Version veröffentlichen: git tag v1.2.0 && git push origin v1.2.0
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Android SDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platforms;android-35" > /dev/null
+      - name: Keystore
+        run: echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/wesmal.keystore"
+      - name: Build
+        env:
+          KEYSTORE: ${{ runner.temp }}/wesmal.keystore
+          KS_PASS: ${{ secrets.KS_PASS }}
+          REPO: ${{ github.repository }}
+        run: VERSION="${GITHUB_REF_NAME#v}" ./build.sh
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME")"
+          [ -n "$NOTES" ] || NOTES="Neue Version ${GITHUB_REF_NAME}"
+          gh release create "$GITHUB_REF_NAME" wesmal.apk --title "wesmal ${GITHUB_REF_NAME#v}" --notes "$NOTES"

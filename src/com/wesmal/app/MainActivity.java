@@ -1,0 +1,244 @@
+package com.wesmal.app;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.HapticFeedbackConstants;
+import android.view.View;
+import android.view.WindowInsets;
+import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.app.PendingIntent;
+import android.content.pm.PackageInstaller;
+import android.provider.Settings;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.lang.ref.WeakReference;
+import org.json.JSONObject;
+
+public class MainActivity extends Activity {
+    private static final String HOST = "wesmal.app";
+    private static final int REQ_CAM = 1, REQ_PICK = 2;
+    private WebView web;
+    private PermissionRequest pendingPerm;
+    private ValueCallback<Uri[]> fileCb;
+    private static WeakReference<MainActivity> current;
+    private volatile boolean downloading;
+
+    static void notifyJs(String fn, String arg) {
+        MainActivity a = current != null ? current.get() : null;
+        if (a == null) return;
+        String js = "window." + fn + "&&" + fn + "(" + JSONObject.quote(arg) + ")";
+        a.runOnUiThread(() -> a.web.evaluateJavascript(js, null));
+    }
+
+    private void installFrom(String url) {
+        if (downloading) return;
+        if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            notifyJs("wesmalDlFail", "perm");
+            try { startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) {}
+            return;
+        }
+        downloading = true;
+        new Thread(() -> {
+            PackageInstaller.Session session = null;
+            try {
+                HttpURLConnection c = null;
+                String u = url;
+                for (int hop = 0; hop < 6; hop++) {
+                    c = (HttpURLConnection) new URL(u).openConnection();
+                    c.setInstanceFollowRedirects(false);
+                    c.setConnectTimeout(15000); c.setReadTimeout(30000);
+                    c.setRequestProperty("Accept", "application/octet-stream");
+                    int code = c.getResponseCode();
+                    if (code >= 300 && code < 400) { u = new URL(new URL(u), c.getHeaderField("Location")).toString(); c.disconnect(); continue; }
+                    if (code != 200) throw new Exception("HTTP " + code);
+                    break;
+                }
+                long total = c.getContentLengthLong();
+                PackageInstaller pi = getPackageManager().getPackageInstaller();
+                PackageInstaller.SessionParams sp = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+                sp.setAppPackageName(getPackageName());
+                if (total > 0) sp.setSize(total);
+                int id = pi.createSession(sp);
+                session = pi.openSession(id);
+                try (InputStream in = c.getInputStream(); OutputStream out = session.openWrite("wesmal.apk", 0, total > 0 ? total : -1)) {
+                    byte[] buf = new byte[65536]; long done = 0; int n, last = -1;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n); done += n;
+                        int pct = total > 0 ? (int) (done * 100 / total) : -1;
+                        if (pct != last) { last = pct; notifyJs("wesmalDl", String.valueOf(pct)); }
+                    }
+                    session.fsync(out);
+                }
+                Intent cb = new Intent(this, InstallReceiver.class);
+                int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+                PendingIntent pend = PendingIntent.getBroadcast(this, id, cb, flags);
+                notifyJs("wesmalDl", "100");
+                session.commit(pend.getIntentSender());
+                session = null;
+            } catch (Exception e) {
+                if (session != null) session.abandon();
+                notifyJs("wesmalDlFail", String.valueOf(e.getMessage()));
+            } finally { downloading = false; }
+        }).start();
+    }
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        current = new WeakReference<>(this);
+        web = new WebView(this);
+        web.setBackgroundColor(Color.parseColor("#0C0B10"));
+        setContentView(web);
+
+        web.setOnApplyWindowInsetsListener((v, ins) -> {
+            int top, bottom;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets s = ins.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
+                top = s.top; bottom = s.bottom;
+            } else {
+                top = ins.getSystemWindowInsetTop(); bottom = ins.getSystemWindowInsetBottom();
+            }
+            v.setPadding(0, top, 0, bottom);
+            return ins;
+        });
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(true);
+
+        web.addJavascriptInterface(new Bridge(), "Android");
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if (HOST.equals(u.getHost())) {
+                    String path = u.getPath();
+                    if (path == null || path.equals("/")) path = "/index.html";
+                    try {
+                        InputStream in = getAssets().open(path.substring(1));
+                        String mime = path.endsWith(".html") ? "text/html" : path.endsWith(".png") ? "image/png" : "application/octet-stream";
+                        return new WebResourceResponse(mime, "utf-8", in);
+                    } catch (Exception e) { return null; }
+                }
+                return null;
+            }
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if (HOST.equals(u.getHost())) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) {}
+                return true;
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(PermissionRequest r) {
+                runOnUiThread(() -> {
+                    if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                        r.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                    } else {
+                        pendingPerm = r;
+                        requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAM);
+                    }
+                });
+            }
+            @Override
+            public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (fileCb != null) fileCb.onReceiveValue(null);
+                fileCb = cb;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("image/*");
+                try { startActivityForResult(Intent.createChooser(i, "Foto wählen"), REQ_PICK); }
+                catch (Exception e) { fileCb = null; return false; }
+                return true;
+            }
+        });
+        if (b != null) web.restoreState(b); else web.loadUrl("https://" + HOST + "/index.html");
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        if (code == REQ_CAM && pendingPerm != null) {
+            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED)
+                pendingPerm.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+            else pendingPerm.deny();
+            pendingPerm = null;
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int code, int result, Intent data) {
+        if (code == REQ_PICK && fileCb != null) {
+            Uri[] r = null;
+            if (result == RESULT_OK && data != null && data.getData() != null) r = new Uri[]{data.getData()};
+            fileCb.onReceiveValue(r);
+            fileCb = null;
+        }
+    }
+
+    @Override
+    protected void onPause() { super.onPause(); web.evaluateJavascript("window.wesmalPause&&wesmalPause()", null); }
+
+    @Override
+    protected void onResume() { super.onResume(); web.evaluateJavascript("window.wesmalResume&&wesmalResume()", null); }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        web.evaluateJavascript("window.wesmalBack?wesmalBack():false", v -> {
+            if (!"true".equals(v)) MainActivity.super.onBackPressed();
+        });
+    }
+
+    class Bridge {
+        @JavascriptInterface
+        public void copy(String text) {
+            runOnUiThread(() -> {
+                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                cm.setPrimaryClip(ClipData.newPlainText("wesmal", text));
+            });
+        }
+        @JavascriptInterface
+        public void haptic() { runOnUiThread(() -> web.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)); }
+        @JavascriptInterface
+        public String version() {
+            try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return "0"; }
+        }
+        @JavascriptInterface
+        public void install(String url) {
+            if (url == null || !url.startsWith("https://github.com/")) return;
+            runOnUiThread(() -> installFrom(url));
+        }
+        @JavascriptInterface
+        public void open(String url) {
+            if (url == null || !url.startsWith("https://")) return;
+            runOnUiThread(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {} });
+        }
+    }
+}
