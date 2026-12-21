@@ -153,7 +153,7 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
 .prog.ind i{width:35%;animation:ind 1.1s ease-in-out infinite}
 @keyframes ind{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
 /* toast */
-.toast{position:absolute;left:50%;top:74px;transform:translate(-50%,-24px);opacity:0;visibility:hidden;background:var(--ink);color:#111;font-weight:700;font-size:15px;padding:12px 18px;border-radius:99px;z-index:20;transition:transform .35s cubic-bezier(.2,1.3,.4,1),opacity .25s,visibility .25s;display:flex;gap:8px;align-items:center;white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.toast{position:absolute;left:50%;top:74px;transform:translate(-50%,-24px);opacity:0;visibility:hidden;background:var(--ink);color:#111;font-weight:700;font-size:15px;padding:12px 18px;border-radius:99px;z-index:20;transition:transform .35s cubic-bezier(.2,1.3,.4,1),opacity .25s,visibility .25s;display:flex;gap:8px;align-items:center;width:max-content;max-width:calc(100% - 32px);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 .toast.show{transform:translate(-50%,0);opacity:1;visibility:visible}
 .toast svg{width:18px;height:18px;color:#2a9d3a}.toast.err svg{display:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -332,20 +332,28 @@ const unfreeze = () => { $('cam').classList.remove('frozen'); img=null; syncCam(
 /* ---------- Gemini ---------- */
 const key = () => store.get('gkey','').trim();
 const API = 'https://generativelanguage.googleapis.com/v1beta/';
-const pickModel = async () => {
-  const cached = store.get('gmodel','');
-  if (cached) return cached;
+// Alle passenden Flash-Modelle, beste zuerst: stabile vor Preview, Lite nur als Notlösung
+const getModels = async (force) => {
+  try {
+    const c = JSON.parse(store.get('gmodels','null'));
+    if (!force && c && Date.now()-c.t < 864e5 && c.list.length) return c.list;
+  } catch {}
   try {
     const r = await fetch(API+'models?pageSize=200',{headers:{'x-goog-api-key':key()}});
     if (!r.ok) throw 0;
     const j = await r.json();
-    const ok = (j.models||[]).filter(m=>/flash/.test(m.name)&&(m.supportedGenerationMethods||[]).includes('generateContent')&&!/lite|image|tts|live|audio|thinking|exp|embed|8b|robotics|computer/.test(m.name));
+    const ok = (j.models||[]).map(m=>m.name.replace('models/','')).filter((n,i,a)=>a.indexOf(n)===i)
+      .filter(n=>/flash/.test(n)&&!/image|tts|live|audio|thinking|exp|embed|8b|robotics|computer|native/.test(n))
+      .filter(n=>((j.models.find(m=>m.name==='models/'+n)||{}).supportedGenerationMethods||[]).includes('generateContent'));
     const ver = n => parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/)||[])[1]||0);
-    ok.sort((a,b)=> (ver(b.name)-ver(a.name)) || (/preview/.test(a.name)-/preview/.test(b.name)) || (/latest/.test(b.name)-/latest/.test(a.name)));
-    const m = ok[0]?.name?.replace('models/','') || 'gemini-2.5-flash';
-    store.set('gmodel',m); return m;
-  } catch { return 'gemini-2.5-flash'; }
+    const rank = n => (/lite/.test(n)?2:0) + (/preview/.test(n)?1:0);
+    ok.sort((a,b)=> rank(a)-rank(b) || ver(b)-ver(a) || (/latest/.test(b)-/latest/.test(a)) || a.length-b.length);
+    const list = ok.length ? ok.slice(0,6) : ['gemini-2.5-flash','gemini-2.5-flash-lite'];
+    store.set('gmodels',JSON.stringify({t:Date.now(),list})); return list;
+  } catch { return ['gemini-2.5-flash','gemini-2.5-flash-lite']; }
 };
+const pickModel = async () => { const l=await getModels(); const last=store.get('gmodel',''); return l.includes(last)?last:l[0]; };
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
 
 const SCHEMA = `Antworte NUR mit JSON:
 {"gericht":"kurzer deutscher Name","items":[{"name":"Lebensmittel","gramm":Zahl,"kcal":Zahl,"eiweiss":Zahl,"kohlenhydrate":Zahl,"fett":Zahl}],"sicherheit":"hoch"|"mittel"|"niedrig","hinweis":"ein kurzer Satz auf Deutsch"}
@@ -358,19 +366,48 @@ const prompt = (fix,prev) => {
   if (prev) s += `\n\nDeine bisherige Schätzung:\n${JSON.stringify(prev)}\nKorrektur vom Nutzer: "${fix}". Gib die vollständige korrigierte Schätzung zurück.`;
   return s;
 };
-const callGemini = async (text, retry=true) => {
-  const model = await pickModel();
-  const body = {contents:[{role:'user',parts:[{text},{inline_data:{mime_type:'image/jpeg',data:img.split(',')[1]}}]}],generationConfig:{responseMimeType:'application/json',temperature:.2}};
-  const r = await fetch(API+'models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key()},body:JSON.stringify(body)});
-  const j = await r.json().catch(()=>({}));
-  if (!r.ok) {
-    if ((r.status===404||(r.status===400&&/model/i.test(j.error?.message||''))) && retry) { store.set('gmodel',''); return callGemini(text,false); }
-    const e = new Error(j.error?.message||('Fehler '+r.status)); e.status=r.status; throw e;
+const callGemini = async (text) => {
+  const list = await getModels();
+  const last = store.get('gmodel','');
+  const order = list.includes(last) ? [last, ...list.filter(m=>m!==last)] : list;
+  const body = JSON.stringify({contents:[{role:'user',parts:[{text},{inline_data:{mime_type:'image/jpeg',data:img.split(',')[1]}}]}],generationConfig:{responseMimeType:'application/json',temperature:.2}});
+  let lastErr, tries = 0;
+  for (let i=0; i<order.length && tries<5; i++) {
+    const model = order[i];
+    for (let again=0; again<2 && tries<5; again++) {
+      tries++;
+      const ac = new AbortController(), to = setTimeout(()=>ac.abort(), 60000);
+      let r, j;
+      try {
+        r = await fetch(API+'models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key()},body,signal:ac.signal});
+        j = await r.json().catch(()=>({}));
+      } catch (e) {
+        clearTimeout(to);
+        if (e.name==='AbortError') { lastErr = Object.assign(new Error('Zeitüberschreitung'),{status:504}); break; }
+        throw e;
+      }
+      clearTimeout(to);
+      if (r.ok) {
+        const out = (j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
+        const m = out.match(/\{[\s\S]*\}/);
+        if (!m) { lastErr = new Error('Keine Antwort erhalten'); break; }
+        store.set('gmodel', model);
+        return JSON.parse(m[0]);
+      }
+      const msg = j.error?.message || ('Fehler '+r.status);
+      lastErr = Object.assign(new Error(msg),{status:r.status});
+      if (r.status===400 && /key/i.test(msg) || r.status===403) throw lastErr;          // Key-Problem: nicht weiter probieren
+      if (r.status===404 || r.status===400) { store.set('gmodels',''); break; }        // Modell weg: nächstes
+      if (r.status===429) break;                                                         // Limit pro Modell: nächstes
+      if (r.status>=500) {                                                               // überlastet: kurz warten, einmal nochmal, dann nächstes
+        if (again===0) { status('Server ausgelastet, versuche nochmal …'); await sleep(1500); continue; }
+        break;
+      }
+      throw lastErr;
+    }
+    if (i+1 < order.length && tries<5) status('Weiche auf anderes Modell aus …');
   }
-  const out = (j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
-  const m = out.match(/\{[\s\S]*\}/);
-  if (!m) throw new Error('Keine Antwort erhalten. Nochmal versuchen.');
-  return JSON.parse(m[0]);
+  throw lastErr || new Error('Unbekannter Fehler');
 };
 
 const clean = v => ({
@@ -389,7 +426,7 @@ const analyze = async (fix) => {
     else { res=c; status(''); render(true); openSheet('res'); buzz(); }
   } catch (e) {
     status('');
-    const msg = e.status===429 ? 'Limit erreicht, kurz warten' : (e.status===400||e.status===403) && /key|API_KEY|permission/i.test(e.message) ? 'API-Key ungültig' : (e instanceof TypeError ? 'Keine Internetverbindung' : e.message.slice(0,60));
+    const msg = e.status===429 ? 'Tageslimit erreicht, später nochmal' : e.status>=500 ? 'Gemini ist gerade überlastet, gleich nochmal versuchen' : (e.status===400||e.status===403) && /key|API_KEY|permission/i.test(e.message) ? 'API-Key ungültig' : (e instanceof TypeError ? 'Keine Internetverbindung' : e.message.slice(0,60));
     toast(msg,1);
     if (/Key/.test(msg)) openSheet('set'); else if (fix && res) openSheet('res'); else unfreeze();
   } finally { busy=false; $('app').classList.remove('busy'); }
@@ -479,7 +516,7 @@ $('saveKey').onclick = async () => {
   try {
     const r = await fetch(API+'models?pageSize=1',{headers:{'x-goog-api-key':k}});
     if (!r.ok) throw new Error(r.status);
-    store.set('gkey',k); store.set('gmodel','');
+    store.set('gkey',k); store.set('gmodel',''); store.set('gmodels','');
     const m = await pickModel();
     $('keyMsg').className='small ok'; $('keyMsg').textContent='Passt! Modell: '+m;
     buzz(); setTimeout(()=>{ closeSheet(); toast('Bereit zum Scannen'); }, 700);
