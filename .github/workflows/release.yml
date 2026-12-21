@@ -1,9 +1,11 @@
 name: Release
 
-# Neue Version veröffentlichen: git tag v1.2.0 && git push origin v1.2.0
+# Neue Version: Nummer in VERSION erhöhen, Neuerungen in NOTES.md, auf main pushen.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -12,17 +14,18 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Secrets vorhanden?
+      - uses: actions/checkout@v4
+      - name: Version prüfen
         id: chk
         env:
           K: ${{ secrets.KEYSTORE_B64 }}
           GH_TOKEN: ${{ github.token }}
         run: |
+          V="$(tr -d '[:space:]' < VERSION)"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
           if [ -z "$K" ]; then echo "::warning::Secret KEYSTORE_B64 fehlt, Build übersprungen"; echo "go=no" >> "$GITHUB_OUTPUT"
-          elif gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "Release existiert schon"; echo "go=no" >> "$GITHUB_OUTPUT"
+          elif gh release view "v$V" >/dev/null 2>&1; then echo "Release v$V existiert schon"; echo "go=no" >> "$GITHUB_OUTPUT"
           else echo "go=yes" >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/checkout@v4
-        if: steps.chk.outputs.go == 'yes'
       - uses: actions/setup-java@v4
         if: steps.chk.outputs.go == 'yes'
         with:
@@ -40,12 +43,13 @@ jobs:
           KEYSTORE: ${{ runner.temp }}/wesmal.keystore
           KS_PASS: ${{ secrets.KS_PASS }}
           REPO: ${{ github.repository }}
-        run: VERSION="${GITHUB_REF_NAME#v}" ./build.sh
+          VERSION: ${{ steps.chk.outputs.version }}
+        run: ./build.sh
       - name: Release
         if: steps.chk.outputs.go == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.chk.outputs.version }}
         run: |
-          NOTES="$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME")"
-          [ -n "$NOTES" ] || NOTES="Neue Version ${GITHUB_REF_NAME}"
-          gh release create "$GITHUB_REF_NAME" wesmal.apk --title "wesmal ${GITHUB_REF_NAME#v}" --notes "$NOTES"
+          [ -s NOTES.md ] || echo "Neue Version $V" > NOTES.md
+          gh release create "v$V" wesmal.apk --target "$GITHUB_SHA" --title "wesmal $V" --notes-file NOTES.md
