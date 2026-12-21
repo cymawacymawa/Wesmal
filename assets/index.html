@@ -214,6 +214,20 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
 .pask .btn{width:100%}
 .pask .link2{display:inline-block;margin-top:14px;color:var(--mute);font-weight:600;font-size:14px;text-decoration:underline}
 .pempty{color:var(--mute);text-align:center;padding:40px 20px;display:none}
+
+/* Portionen */
+.portions{display:flex;gap:6px;margin:-2px 0 12px}
+.portions .chip{flex:1;padding:0;height:38px;font-size:15px;font-weight:700}
+/* Warteschlange ohne Internet */
+#histBtn{position:relative}
+.badge{position:absolute;top:-3px;right:-3px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--lime);color:#111;font-size:11.5px;font-weight:800;display:none;place-items:center;line-height:1}
+.badge.show{display:grid}
+.hrow.wait .t{color:var(--mute)}
+.hrow .new{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:99px;background:var(--lime);color:#111;font-size:11px;font-weight:800;vertical-align:2px}
+.hrow.wait img{filter:grayscale(.6) brightness(.8)}
+.spin{display:inline-block;width:10px;height:10px;border:2px solid var(--mute);border-right-color:transparent;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.spin.on{animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -227,7 +241,7 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
   <div class="top">
     <button class="iconbtn cancel" id="cancel" aria-label="Scan abbrechen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="logo">wesmal<i>.</i></div>
-    <div class="topr"><button class="iconbtn" id="histBtn" aria-label="Verlauf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button>
+    <div class="topr"><button class="iconbtn" id="histBtn" aria-label="Verlauf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg><span class="badge" id="badge"></span></button>
     <button class="iconbtn" id="gear" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   </div>
   <div class="ring" id="ring"></div>
@@ -254,6 +268,8 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
       <div class="hero" id="hero" data-copy="kcal"><div><div class="big" id="kcal">0</div><div class="lbl">Kalorien</div></div><div class="cp">Tippen = kopieren</div></div>
       <div class="macros" id="macros"></div>
       <div class="hint">Tippe auf einen Wert, um nur diese Zahl zu kopieren</div>
+      <h3>Portion</h3>
+      <div class="portions" id="portions"><button class="chip" data-pf=".5">½</button><button class="chip" data-pf=".75">¾</button><button class="chip" data-pf="1">1×</button><button class="chip" data-pf="1.5">1½</button><button class="chip" data-pf="2">2×</button></div>
       <h3>Zutaten · Menge anpassen</h3>
       <div class="items" id="items"></div>
       <div class="fix" id="fixRow"><input id="fix" placeholder="Korrektur, z. B. „2 Eier, ohne Soße“" enterkeyhint="send"><button id="fixGo" aria-label="Neu berechnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
@@ -406,7 +422,7 @@ const stopCam = () => { camWant=false; $('vid').classList.remove('on'); setDigit
 let paused=false;
 const syncCam = () => { const want = !paused && !['set','hist'].includes(open) && base!=='hist' && !$('cam').classList.contains('frozen'); if (want) startCam(); else stopCam(); };
 window.wesmalPause = () => { paused=true; stopCam(); };
-window.wesmalResume = () => { paused=false; syncCam(); warm(); if (open==='pick' && canPick()) drawPick(); };
+window.wesmalResume = () => { paused=false; syncCam(); warm(); setTimeout(processQueue, 1200); if (open==='pick' && canPick()) drawPick(); };
 
 $('torch').onclick = async () => {
   if (!track) return; torchOn=!torchOn; buzz();
@@ -484,7 +500,7 @@ const quality = c => {
 };
 let warnFor = 0;
 const checkPhoto = (c,q) => {
-  if (!blurOn) return;
+  if (!blurOn || !navigator.onLine) return;
   q = q || quality(c); if (!q) return;
   const limit = mode==='label' ? 14 : 12;
   const msg = q.bright < 35 ? 'Foto ist sehr dunkel' : q.sharp < limit ? (mode==='label' ? 'Schrift wirkt unscharf' : 'Foto wirkt unscharf') : '';
@@ -606,8 +622,8 @@ const sleep = ms => new Promise(r=>setTimeout(r,ms));
 const SCHEMA = `Antworte NUR mit JSON:
 {"gericht":"kurzer deutscher Name","items":[{"name":"Lebensmittel","gramm":Zahl,"kcal":Zahl,"eiweiss":Zahl,"kohlenhydrate":Zahl,"fett":Zahl}],"sicherheit":"hoch"|"mittel"|"niedrig","hinweis":"ein kurzer Satz auf Deutsch"}
 Die Nährwerte jedes Eintrags gelten für genau dessen Grammzahl (nicht pro 100 g). Nur Zahlen ohne Einheit. Ist kein Essen und keine Nährwerttabelle zu sehen: "items":[] und Grund im hinweis.`;
-const prompt = (fix,prev) => {
-  let s = mode==='meal'
+const prompt = (fix,prev,md=mode) => {
+  let s = md==='meal'
     ? 'Du bist Ernährungsexperte. Erkenne auf dem Foto jede Komponente der Mahlzeit einzeln (z. B. Reis, Hähnchen, Soße, Öl), schätze eine realistische Portion in Gramm und die Nährwerte dafür. Nutze Teller, Besteck oder Hände als Größenhinweis. Denk an verstecktes Fett wie Bratöl, Butter oder Dressing. gericht = beschreibender Name des ganzen Gerichts (z. B. „Steak mit gekochten Eiern“). name jeder Zutat kurz mit Zubereitungsart und ohne Kommas (z. B. „Rinderhüftsteak gebraten“, „Eier gekocht“).'
     : 'Lies die Nährwerttabelle bzw. Verpackung auf dem Foto exakt ab. Gib genau einen Eintrag zurück. gericht = Produktname mit Marke, falls erkennbar (z. B. „Kölln Knusper Schoko Müsli“). name = derselbe Produktname, gramm = 100, Werte pro 100 g bzw. 100 ml. Nennt der Nutzer eine gegessene Menge, rechne darauf um.';
   s += '\n\n'+SCHEMA;
@@ -622,13 +638,13 @@ const isLite = m => /lite/.test(m);
 const thinkCfg = m => /gemini-2\.5/.test(m) ? {thinkingBudget:0} : /gemini-[3-9]/.test(m) ? {thinkingLevel:'minimal'} : null;
 let cancelScan = null;
 const cancelErr = () => Object.assign(new Error('Abgebrochen'),{cancelled:true});
-const callGemini = async (text) => {
-  let cancelled = false; cancelScan = () => { cancelled = true; };
+const callGemini = async (text, photo=img, md=mode, bg=false) => {
+  let cancelled = false; if (!bg) cancelScan = () => { cancelled = true; };
   const list = await getModels();
   if (cancelled) throw cancelErr();
   const pref = (pool, k) => { const last=store.get(k,''); return pool.includes(last) ? [last, ...pool.filter(m=>m!==last)] : [...pool]; };
   const F = pref(list.filter(m=>!isLite(m)),'gmodel'), L = pref(list.filter(isLite),'gmodelLite');
-  const parts = [{text},{inline_data:{mime_type:'image/jpeg',data:img.split(',')[1]}}];
+  const parts = [{text},{inline_data:{mime_type:'image/jpeg',data:photo.split(',')[1]}}];
   const ctrls = new Set();
   const run = async (model) => {
     let extra = true;
@@ -638,7 +654,7 @@ const callGemini = async (text) => {
       const gen = {responseMimeType:'application/json',temperature:.2,maxOutputTokens:1024};
       const th = thinkCfg(model);
       if (extra && th) gen.thinkingConfig = th;
-      if (extra && mode==='meal') gen.mediaResolution = 'MEDIA_RESOLUTION_MEDIUM';
+      if (extra && md==='meal') gen.mediaResolution = 'MEDIA_RESOLUTION_MEDIUM';
       let r, j;
       try {
         r = await fetch(API+'models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key()},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:gen}),signal:ac.signal});
@@ -664,7 +680,7 @@ const callGemini = async (text) => {
   return new Promise((resolve, reject) => {
     const live = {F:0, L:0}; let tries=0, done=false, lastErr=null, held=null, graceT=null;
     const finish = (fn,v) => { if(done) return; done=true; clearTimeout(graceT); ctrls.forEach(c=>c.abort()); fn(v); };
-    cancelScan = () => finish(reject, cancelErr());
+    if (!bg) cancelScan = () => finish(reject, cancelErr());
     const take = h => { store.set(isLite(h.model)?'gmodelLite':'gmodel', h.model); finish(resolve, h.v); };
     const next = pool => (pool==='F' ? F : L).shift() || (pool==='F' ? L : F).shift();
     const start = pool => {
@@ -697,7 +713,7 @@ const clean = v => ({
   dish:String(v?.gericht||'Mahlzeit').slice(0,70), conf:String(v?.sicherheit||'').toLowerCase(), note:String(v?.hinweis||'').slice(0,300),
   items:(Array.isArray(v?.items)?v.items:[]).map(i=>{const g=Math.max(0,+i.gramm||0);const b={g:g||1,kcal:Math.max(0,+i.kcal||0),p:Math.max(0,+i.eiweiss||0),c:Math.max(0,+i.kohlenhydrate||0),f:Math.max(0,+i.fett||0)};return{name:String(i.name||'Unbekannt').slice(0,60),g,b,on:true}})
 });
-const raw = () => ({gericht:res.dish,items:res.items.filter(i=>i.on).map(i=>{const v=val(i);return{name:i.name,gramm:r0(i.g),kcal:r0(v.kcal),eiweiss:r1(v.p),kohlenhydrate:r1(v.c),fett:r1(v.f)}})});
+const raw = (r=res) => ({gericht:r.dish,items:r.items.filter(i=>i.on).map(i=>{const v=val(i);return{name:i.name,gramm:r0(i.g),kcal:r0(v.kcal),eiweiss:r1(v.p),kohlenhydrate:r1(v.c),fett:r1(v.f)}})});
 
 /* ---------- Verlauf & Favoriten ---------- */
 let hist=[], curId=null, hFilt='all', saveT;
@@ -709,7 +725,7 @@ const saveHist = () => {
   catch { hist = hist.filter(h=>h.fav).concat(hist.filter(h=>!h.fav).slice(0,20)); store.set('hist', JSON.stringify(hist)); }
 };
 const thumbOf = src => new Promise(ok => { if(!src) return ok(''); const im=new Image(); im.onload=()=>{ const S=112, c=document.createElement('canvas'); c.width=c.height=S; const s=Math.max(S/im.width,S/im.height); c.getContext('2d').drawImage(im,(S-im.width*s)/2,(S-im.height*s)/2,im.width*s,im.height*s); ok(c.toDataURL('image/jpeg',.7)); }; im.onerror=()=>ok(''); im.src=src; });
-const snap = () => { const t=tot(); return {gericht:res.dish,sicherheit:res.conf,hinweis:res.note,items:raw().items,kcal:r0(t.kcal)}; };
+const snap = (r=res) => { const t=tot(r); return {gericht:r.dish,sicherheit:r.conf,hinweis:r.note,items:raw(r).items,kcal:r0(t.kcal)}; };
 const recordNew = async () => {
   const h = {id:'h'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), at:Date.now(), mode, fav:false, thumb:'', data:snap()};
   hist.unshift(h); curId = h.id; saveHist(); setFav();
@@ -724,32 +740,80 @@ const dayName = ts => { const d=new Date(ts), n=new Date(); const k=x=>x.getFull
 const drawHist = () => {
   $('hfilt').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.h===hFilt));
   const list = hFilt==='fav' ? hist.filter(h=>h.fav) : hist;
-  if (!list.length) { $('hlist').innerHTML = `<div class="hempty">${hFilt==='fav' ? 'Noch keine Favoriten. Tippe im Ergebnis auf den Stern ★, um eine Mahlzeit zu merken.' : 'Noch nichts gescannt. Deine Scans erscheinen hier automatisch.'}</div>`; return; }
-  let day='', html='';
+  const waiting = hFilt==='fav' ? '' : queue.map(q=>`<div class="hrow wait" data-q="${esc(q.id)}" role="button" tabindex="0">${q.thumb?`<img src="${q.thumb}" alt="">`:'<div class="ph">…</div>'}<div><div class="t">Wartet auf Internet</div><div class="d"><span class="spin${qRun?' on':''}"></span>${esc(dayName(q.at)+', '+new Date(q.at).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}))}</div></div><div class="k"></div><button class="star" data-qdel="${esc(q.id)}" aria-label="Foto verwerfen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join('');
+  if (!list.length && !waiting) { $('hlist').innerHTML = `<div class="hempty">${hFilt==='fav' ? 'Noch keine Favoriten. Tippe im Ergebnis auf den Stern ★, um eine Mahlzeit zu merken.' : 'Noch nichts gescannt. Deine Scans erscheinen hier automatisch.'}</div>`; return; }
+  let day='', html=waiting ? `<div class="hday">Ohne Internet gemerkt</div>${waiting}` : '';
   for (const h of list) {
     const dn = hFilt==='fav' ? '' : dayName(h.at);
     if (dn && dn!==day) { day=dn; html += `<div class="hday">${esc(dn)}</div>`; }
     const t = new Date(h.at).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
     const pic = h.thumb && /^data:image\/jpeg;base64,/.test(h.thumb) ? `<img src="${h.thumb}" alt="">` : `<div class="ph">${h.mode==='label'?'100 g':'—'}</div>`;
-    html += `<div class="hrow" data-id="${esc(h.id)}" role="button" tabindex="0">${pic}<div><div class="t">${esc(h.data?.gericht||'Mahlzeit')}</div><div class="d">${esc(hFilt==='fav'?dayName(h.at)+', '+t:t)} · ${(h.data?.items||[]).length} Zutat${(h.data?.items||[]).length===1?'':'en'}</div></div><div class="k">${esc(r0(h.data?.kcal))}<small>kcal</small></div><button class="star${h.fav?' on':''}" data-star="${esc(h.id)}" aria-label="Favorit">${'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>'}</button></div>`;
+    html += `<div class="hrow" data-id="${esc(h.id)}" role="button" tabindex="0">${pic}<div><div class="t">${esc(h.data?.gericht||'Mahlzeit')}${h.unseen?'<span class="new">Neu</span>':''}</div><div class="d">${esc(hFilt==='fav'?dayName(h.at)+', '+t:t)} · ${(h.data?.items||[]).length} Zutat${(h.data?.items||[]).length===1?'':'en'}</div></div><div class="k">${esc(r0(h.data?.kcal))}<small>kcal</small></div><button class="star${h.fav?' on':''}" data-star="${esc(h.id)}" aria-label="Favorit">${'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>'}</button></div>`;
   }
   $('hlist').innerHTML = html;
 };
 $('hfilt').onclick = e => { const f=e.target.closest('[data-h]')?.dataset.h; if(!f) return; hFilt=f; buzz(); drawHist(); };
 $('hlist').addEventListener('click', e => {
+  const qd = e.target.closest('[data-qdel]');
+  if (qd) { dequeue(qd.dataset.qdel); buzz(); toast('Foto verworfen'); return; }
+  if (e.target.closest('[data-q]')) { toast(navigator.onLine ? 'Wird gerade ausgewertet …' : 'Wird ausgewertet, sobald du online bist'); return; }
   const st = e.target.closest('[data-star]');
   if (st) { const h=hist.find(x=>x.id===st.dataset.star); if(h){ h.fav=!h.fav; saveHist(); buzz(); drawHist(); } return; }
   const row = e.target.closest('[data-id]'); if (!row) return;
   const h = hist.find(x=>x.id===row.dataset.id); if (!h) return;
+  if (h.unseen) { delete h.unseen; saveHist(); drawBadge(); }
   buzz(); img=null; res=clean(h.data); res.mode=h.mode||'meal'; curId=h.id; render(false); setFav(); openSheet('res');
 });
 $('histBtn').onclick = () => { buzz(); drawHist(); openSheet('hist'); };
 $('histBack').onclick = () => window.wesmalBack();
 
+/* ---------- Ohne Internet: Fotos merken und später auswerten ---------- */
+const idb = (() => {
+  let p; const db = () => p || (p = new Promise((ok,no) => { const r = indexedDB.open('wesmal',1); r.onupgradeneeded = () => r.result.createObjectStore('q',{keyPath:'id'}); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
+  const tx = (m,f) => db().then(d => new Promise((ok,no) => { const t = d.transaction('q',m), r = f(t.objectStore('q')); t.oncomplete = () => ok(r && r.result); t.onerror = () => no(t.error); }));
+  return { all: () => tx('readonly', s => s.getAll()), put: v => tx('readwrite', s => s.put(v)), del: id => tx('readwrite', s => s.delete(id)) };
+})();
+let queue = [], qRun = false;
+const drawBadge = () => { const n = queue.length + hist.filter(h=>h.unseen).length; $('badge').textContent = n; $('badge').classList.toggle('show', n>0); };
+const enqueue = async (photo, md) => {
+  const q = {id:'q'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), at:Date.now(), mode:md, img:photo, thumb:await thumbOf(photo), tries:0};
+  try { await idb.put(q); queue.push(q); drawBadge(); toast('Kein Internet: Foto gemerkt, wird automatisch ausgewertet'); }
+  catch { toast('Foto konnte nicht gemerkt werden',1); }
+};
+const dequeue = async id => { queue = queue.filter(q=>q.id!==id); drawBadge(); if (open==='hist') drawHist(); try { await idb.del(id); } catch {} };
+const processQueue = async () => {
+  if (qRun || !queue.length || !navigator.onLine || !key()) return;
+  qRun = true; if (open==='hist') drawHist();
+  let ok = 0, empty = 0;
+  try {
+    for (const q of [...queue]) {
+      if (!navigator.onLine) break;
+      try {
+        const c = clean(await callGemini(prompt(null,null,q.mode), q.img, q.mode, true));
+        if (c.items.length) {
+          hist.unshift({id:'h'+q.at.toString(36)+Math.random().toString(36).slice(2,5), at:q.at, mode:q.mode, fav:false, thumb:q.thumb, data:snap(c), unseen:true});
+          saveHist(); ok++;
+        } else empty++;
+        await dequeue(q.id);
+      } catch (e) {
+        if (e.net || e.fatal || e.status===429 || e.status>=500) break; // später nochmal
+        q.tries = (q.tries||0)+1;
+        if (q.tries >= 3) await dequeue(q.id); else idb.put(q).catch(()=>{});
+      }
+    }
+  } finally { qRun = false; drawBadge(); if (open==='hist') drawHist(); }
+  if (ok) { toast(ok===1 ? 'Gemerktes Foto ausgewertet, steht im Verlauf' : ok+' gemerkte Fotos ausgewertet, stehen im Verlauf'); buzz(); }
+  else if (empty) toast('Auf dem gemerkten Foto wurde kein Essen erkannt',1);
+};
+idb.all().then(l => { queue = (l||[]).sort((a,b)=>a.at-b.at); drawBadge(); setTimeout(processQueue, 1500); }).catch(()=>{});
+addEventListener('online', () => setTimeout(processQueue, 1000));
+setInterval(() => { if (queue.length && !busy && document.visibilityState==='visible') processQueue(); }, 60000);
+
 const analyze = async (fix) => {
   busy=true; $('app').classList.add('busy'); buzz();
   status(fix ? 'Wird korrigiert …' : (mode==='meal'?'Erkenne Essen …':'Lese Nährwerte …'));
   try {
+    if (!fix && !navigator.onLine) throw Object.assign(new TypeError('offline'),{net:true});
     const v = await callGemini(prompt(fix, fix?raw():null));
     const c = clean(v);
     if (!c.items.length) { status(''); toast(c.note || 'Kein Essen erkannt',1); closeSheet(); unfreeze(); }
@@ -757,16 +821,17 @@ const analyze = async (fix) => {
   } catch (e) {
     status('');
     if (e.cancelled) { if (fix && res) openSheet('res'); else unfreeze(); return; }
+    if (!fix && img && (e.net || e instanceof TypeError)) { await enqueue(img, mode); unfreeze(); return; }
     const msg = e.status===429 ? 'Tageslimit erreicht, später nochmal' : e.status>=500 ? 'Gemini ist gerade überlastet, gleich nochmal versuchen' : (e.status===400||e.status===403) && /key|API_KEY|permission/i.test(e.message) ? 'API-Key ungültig' : (e instanceof TypeError ? 'Keine Internetverbindung' : e.message.slice(0,60));
     toast(msg,1);
     if (/Key/.test(msg)) openSheet('set'); else if (fix && res) openSheet('res'); else unfreeze();
-  } finally { busy=false; cancelScan=null; hideWarn(); $('app').classList.remove('busy'); }
+  } finally { busy=false; cancelScan=null; hideWarn(); $('app').classList.remove('busy'); setTimeout(processQueue, 800); }
 };
 $('cancel').onclick = () => { if (busy && cancelScan) { buzz(); cancelScan(); } };
 
 /* ---------- result ---------- */
 const val = i => { const k=i.g/i.b.g; return {kcal:i.b.kcal*k,p:i.b.p*k,c:i.b.c*k,f:i.b.f*k}; };
-const tot = () => res.items.filter(i=>i.on).reduce((a,i)=>{const v=val(i);a.kcal+=v.kcal;a.p+=v.p;a.c+=v.c;a.f+=v.f;return a},{kcal:0,p:0,c:0,f:0});
+const tot = (r=res) => r.items.filter(i=>i.on).reduce((a,i)=>{const v=val(i);a.kcal+=v.kcal;a.p+=v.p;a.c+=v.c;a.f+=v.f;return a},{kcal:0,p:0,c:0,f:0});
 
 let shown=0, raf;
 const countTo = to => { cancelAnimationFrame(raf); const from=shown, t0=performance.now(); const step=t=>{const k=Math.min(1,(t-t0)/600),e=1-Math.pow(1-k,3);shown=from+(to-from)*e;$('kcal').textContent=r0(shown).toLocaleString('de-DE');if(k<1)raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step); };
@@ -780,7 +845,9 @@ const update = (anim) => {
   if (curId) recordEdit();
   res.items.forEach((i,n)=>{const el=document.querySelector(`[data-mm="${n}"]`); if(el){const v=val(i); el.innerHTML=`<b>${r0(v.kcal)} kcal</b> · E ${esc(de(v.p))} · K ${esc(de(v.c))} · F ${esc(de(v.f))}`;}});
 };
+const drawPf = () => $('portions').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed', +c.dataset.pf===(res.pf||1)));
 const render = (anim) => {
+  drawPf();
   $('dish').textContent=res.dish;
   $('conf').textContent=res.conf?('Sicherheit '+res.conf):''; $('conf').className='conf '+res.conf; $('conf').style.display=res.conf?'':'none';
   $('note').textContent=res.note;
@@ -793,9 +860,17 @@ $('items').addEventListener('click',e=>{
   const n=+b.closest('[data-n]').dataset.n, i=res.items[n], d=+b.dataset.d;
   const stepSz = i.g>=200?25:i.g>=50?10:5;
   i.g=Math.max(0,Math.round((i.g+d*stepSz)/stepSz)*stepSz);
-  b.parentElement.querySelector('input').value=i.g; buzz(); update();
+  b.parentElement.querySelector('input').value=i.g; res.base=null; buzz(); update();
 });
-$('items').addEventListener('input',e=>{ const n=e.target.dataset.g; if(n==null) return; res.items[n].g=Math.max(0,+e.target.value||0); update(); });
+/* Portion: alle Mengen auf einmal umrechnen (½, ¾, 1×, 1½, 2×), immer ausgehend von der ursprünglichen Portion */
+$('portions').onclick = e => {
+  const f = +e.target.closest('[data-pf]')?.dataset.pf; if (!f || !res) return;
+  const pf = res.pf || 1;
+  if (!res.base) res.base = res.items.map(i => i.g / pf);
+  res.items.forEach((i,n) => { i.g = Math.round(res.base[n] * f); });
+  res.pf = f; buzz(); render(true);
+};
+$('items').addEventListener('input',e=>{ const n=e.target.dataset.g; if(n==null) return; res.items[n].g=Math.max(0,+e.target.value||0); res.base=null; update(); });
 
 const fullText = () => {
   const t=tot(), on=res.items.filter(i=>i.on);
@@ -853,7 +928,7 @@ window.wesmalBack = () => {
   if (open==='upd') { closeSheet(); if(res&&img) openSheet('res'); return true; }
   if (open==='res' && base==='hist') { closeSheet(); res=null; curId=null; return true; }
   if (open==='res') { closeSheet(); res=null; curId=null; unfreeze(); return true; }
-  if (open==='hist') { closeSheet(); return true; }
+  if (open==='hist') { closeSheet(); if (hist.some(h=>h.unseen)) { hist.forEach(h=>delete h.unseen); saveHist(); drawBadge(); } return true; }
   if (open==='pick') { closeSheet(); return true; }
   if (busy && cancelScan) { cancelScan(); return true; }
   if ($('cam').classList.contains('frozen') && !busy) { unfreeze(); return true; }
