@@ -166,6 +166,10 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
 .hday{font-size:13px;font-weight:700;color:var(--mute);margin:16px 4px 2px}
 .head .star{margin-top:-6px;flex:none}
 .headr{display:flex;align-items:flex-start;gap:4px;flex:none}
+/* cancel while scanning */
+.cancel{display:none!important}
+.busy .cancel{display:grid!important}
+.busy .logo,.busy .topr{display:none}
 /* updates */
 .ver{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:26px;padding-top:18px;border-top:1px solid var(--s2)}
 .ver b{font-weight:800}.ver span{color:var(--mute);font-size:14px}
@@ -193,6 +197,7 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
   </div>
   <div class="shade"></div>
   <div class="top">
+    <button class="iconbtn cancel" id="cancel" aria-label="Scan abbrechen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="logo">wesmal<i>.</i></div>
     <div class="topr"><button class="iconbtn" id="histBtn" aria-label="Verlauf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button>
     <button class="iconbtn" id="gear" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
@@ -473,8 +478,12 @@ const prompt = (fix,prev) => {
 const GRACE = 1200;
 const isLite = m => /lite/.test(m);
 const thinkCfg = m => /gemini-2\.5/.test(m) ? {thinkingBudget:0} : /gemini-[3-9]/.test(m) ? {thinkingLevel:'minimal'} : null;
+let cancelScan = null;
+const cancelErr = () => Object.assign(new Error('Abgebrochen'),{cancelled:true});
 const callGemini = async (text) => {
+  let cancelled = false; cancelScan = () => { cancelled = true; };
   const list = await getModels();
+  if (cancelled) throw cancelErr();
   const pref = (pool, k) => { const last=store.get(k,''); return pool.includes(last) ? [last, ...pool.filter(m=>m!==last)] : [...pool]; };
   const F = pref(list.filter(m=>!isLite(m)),'gmodel'), L = pref(list.filter(isLite),'gmodelLite');
   const parts = [{text},{inline_data:{mime_type:'image/jpeg',data:img.split(',')[1]}}];
@@ -513,6 +522,7 @@ const callGemini = async (text) => {
   return new Promise((resolve, reject) => {
     const live = {F:0, L:0}; let tries=0, done=false, lastErr=null, held=null, graceT=null;
     const finish = (fn,v) => { if(done) return; done=true; clearTimeout(graceT); ctrls.forEach(c=>c.abort()); fn(v); };
+    cancelScan = () => finish(reject, cancelErr());
     const take = h => { store.set(isLite(h.model)?'gmodelLite':'gmodel', h.model); finish(resolve, h.v); };
     const next = pool => (pool==='F' ? F : L).shift() || (pool==='F' ? L : F).shift();
     const start = pool => {
@@ -604,11 +614,13 @@ const analyze = async (fix) => {
     else { const keep = fix && curId && hist.some(h=>h.id===curId); if (!keep) curId=null; res=c; res.mode=mode; status(''); render(true); if (keep) setFav(); else recordNew(); openSheet('res'); buzz(); }
   } catch (e) {
     status('');
+    if (e.cancelled) { if (fix && res) openSheet('res'); else unfreeze(); return; }
     const msg = e.status===429 ? 'Tageslimit erreicht, später nochmal' : e.status>=500 ? 'Gemini ist gerade überlastet, gleich nochmal versuchen' : (e.status===400||e.status===403) && /key|API_KEY|permission/i.test(e.message) ? 'API-Key ungültig' : (e instanceof TypeError ? 'Keine Internetverbindung' : e.message.slice(0,60));
     toast(msg,1);
     if (/Key/.test(msg)) openSheet('set'); else if (fix && res) openSheet('res'); else unfreeze();
-  } finally { busy=false; $('app').classList.remove('busy'); }
+  } finally { busy=false; cancelScan=null; $('app').classList.remove('busy'); }
 };
+$('cancel').onclick = () => { if (busy && cancelScan) { buzz(); cancelScan(); } };
 
 /* ---------- result ---------- */
 const val = i => { const k=i.g/i.b.g; return {kcal:i.b.kcal*k,p:i.b.p*k,c:i.b.c*k,f:i.b.f*k}; };
@@ -700,6 +712,7 @@ window.wesmalBack = () => {
   if (open==='res' && base==='hist') { closeSheet(); res=null; curId=null; return true; }
   if (open==='res') { closeSheet(); res=null; curId=null; unfreeze(); return true; }
   if (open==='hist') { closeSheet(); return true; }
+  if (busy && cancelScan) { cancelScan(); return true; }
   if ($('cam').classList.contains('frozen') && !busy) { unfreeze(); return true; }
   return false;
 };

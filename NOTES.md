@@ -1,2 +1,2 @@
 Neu:
-• „Kopieren & Yazio öffnen“ hinterlässt nichts mehr in der Zwischenablage: Der Text ist als vertraulich markiert (keine Vorschau, die meisten Tastaturen speichern ihn nicht im Verlauf) und wird gelöscht, sobald du zu wesmal zurückkommst, spätestens nach 2 Minuten
+• Scan abbrechen: Während des Scannens ist oben links ein Zurück-Pfeil, z. B. wenn das Foto unscharf ist. Die Zurück-Geste bricht auch ab
