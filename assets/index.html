@@ -300,6 +300,12 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
         <button class="chip" data-s="turbo" aria-pressed="false">Turbo</button>
       </div>
       <p class="small" id="spdTxt"></p>
+      <h3>Unschärfe-Warnung</h3>
+      <div class="row2" id="blur">
+        <button class="chip" data-b="on" aria-pressed="true">An</button>
+        <button class="chip" data-b="off" aria-pressed="false">Aus</button>
+      </div>
+      <p class="small" id="blurTxt"></p>
       <p class="small">Dein Key bleibt nur auf diesem Handy. Fotos gehen zur Auswertung direkt an Google.</p>
       <div class="ver"><div><b>wesmal</b> <span id="ver"></span></div><button class="chip" id="chk">Nach Updates suchen</button></div>
       <div class="small" id="updMsg"></div>
@@ -354,7 +360,7 @@ const de = n => r1(n).toLocaleString('de-DE');
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const buzz = () => { try { A ? A.haptic() : navigator.vibrate?.(12); } catch {} };
 
-let mode='meal', stream=null, track=null, torchOn=false, img=null, res=null, busy=false, fmt=store.get('fmt2','yazio'), spd=store.get('spd','bal');
+let mode='meal', stream=null, track=null, torchOn=false, img=null, res=null, busy=false, fmt=store.get('fmt2','yazio'), spd=store.get('spd','bal'), blurOn=store.get('blur','on')!=='off';
 
 /* ---------- toast & status ---------- */
 let tt;
@@ -478,6 +484,7 @@ const quality = c => {
 };
 let warnFor = 0;
 const checkPhoto = (c,q) => {
+  if (!blurOn) return;
   q = q || quality(c); if (!q) return;
   const limit = mode==='label' ? 14 : 12;
   const msg = q.bright < 35 ? 'Foto ist sehr dunkel' : q.sharp < limit ? (mode==='label' ? 'Schrift wirkt unscharf' : 'Foto wirkt unscharf') : '';
@@ -863,9 +870,12 @@ document.querySelectorAll('.sheet:not(.full)').forEach(sh=>{
 /* ---------- settings ---------- */
 const fillSet = () => { $('key').value=key(); $('keyMsg').textContent=''; $('fmt').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.f===fmt));
   $('spd').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.s===spd));
+  $('blur').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',(c.dataset.b==='on')===blurOn));
+  $('blurTxt').textContent = blurOn ? 'Warnt, wenn ein Foto unscharf oder sehr dunkel ist. Der Scan läuft trotzdem weiter.' : 'Keine Warnung bei unscharfen Fotos. wesmal schickt trotzdem immer das schärfste Bild der Serie.';
   $('spdTxt').textContent = spd==='turbo' ? 'Nimmt immer die erste Antwort, auch vom schnellen Lite-Modell. Am schnellsten, manchmal etwas ungenauer.' : 'Wartet kurz auf das genauere Modell, nimmt sonst die schnelle Antwort.'; };
 $('aistudio').onclick = e => { e.preventDefault(); const u='https://aistudio.google.com/apikey'; A ? A.open(u) : window.open(u); };
 $('paste').onclick = async () => { try { const t=await navigator.clipboard.readText(); if(t) $('key').value=t.trim(); } catch { $('key').focus(); toast('Lange tippen → Einfügen'); } };
+$('blur').onclick = e => { const v=e.target.dataset.b; if(!v) return; blurOn = v==='on'; store.set('blur',v); if(!blurOn) hideWarn(); fillSet(); };
 $('spd').onclick = e => { const v=e.target.dataset.s; if(!v) return; spd=v; store.set('spd',v); fillSet(); };
 $('fmt').onclick = e => { const f=e.target.dataset.f; if(!f) return; fmt=f; store.set('fmt2',f); fillSet(); };
 $('saveKey').onclick = async () => {
