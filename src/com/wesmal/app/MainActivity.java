@@ -277,6 +277,14 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> installFrom(url));
         }
         @JavascriptInterface
+        public boolean openYazio() {
+            Intent i = getPackageManager().getLaunchIntentForPackage("com.yazio.android");
+            if (i == null) return false;
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            runOnUiThread(() -> { try { startActivity(i); } catch (Exception ignored) {} });
+            return true;
+        }
+        @JavascriptInterface
         public void open(String url) {
             if (url == null || !url.startsWith("https://")) return;
             runOnUiThread(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {} });

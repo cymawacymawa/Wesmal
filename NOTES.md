@@ -1,4 +1,5 @@
 Neu:
-• Wenn Gemini überlastet ist („high demand“), versucht wesmal es automatisch nochmal und weicht auf ein anderes Gemini-Modell aus
-• Bevorzugt stabile Modelle statt Vorschau-Versionen, die öfter überlastet sind
-• Lange Meldungen werden nicht mehr abgeschnitten
+• Deutlich schneller: fragt zwei Gemini-Modelle gleichzeitig und nimmt die erste Antwort
+• Ist ein Modell überlastet, springt sofort das nächste ein, ohne Wartepause
+• Gemini „denkt“ nicht mehr lange nach, und Fotos werden kleiner verschickt
+• Knopf „Kopieren & Yazio öffnen“

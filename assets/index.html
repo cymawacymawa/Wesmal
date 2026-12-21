@@ -199,7 +199,7 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
     </div>
     <div class="foot">
       <button class="btn alt" id="again" aria-label="Neuer Scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></button>
-      <button class="btn main" id="copyAll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>Für Yazio kopieren</button>
+      <button class="btn main" id="copyAll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>Kopieren &amp; Yazio öffnen</button>
     </div>
   </div>
 
@@ -307,7 +307,7 @@ $('torch').onclick = async () => {
   try { await track.applyConstraints({advanced:[{torch:torchOn}]}); $('torch').classList.toggle('on',torchOn); } catch { torchOn=false; }
 };
 
-const toJpeg = (src,w,h) => { const s=Math.min(1,1400/Math.max(w,h)); const c=document.createElement('canvas'); c.width=Math.round(w*s); c.height=Math.round(h*s); c.getContext('2d').drawImage(src,0,0,c.width,c.height); return c.toDataURL('image/jpeg',.86); };
+const toJpeg = (src,w,h) => { const s=Math.min(1,1100/Math.max(w,h)); const c=document.createElement('canvas'); c.width=Math.round(w*s); c.height=Math.round(h*s); c.getContext('2d').drawImage(src,0,0,c.width,c.height); return c.toDataURL('image/jpeg',.82); };
 
 $('shoot').onclick = () => {
   if (busy) return;
@@ -366,48 +366,60 @@ const prompt = (fix,prev) => {
   if (prev) s += `\n\nDeine bisherige Schätzung:\n${JSON.stringify(prev)}\nKorrektur vom Nutzer: "${fix}". Gib die vollständige korrigierte Schätzung zurück.`;
   return s;
 };
+// Fragt zwei Modelle gleichzeitig, nimmt die erste brauchbare Antwort.
+// Fällt eins aus (überlastet, Limit, weg), springt sofort das nächste ein.
+const thinkCfg = m => /gemini-2\.5/.test(m) ? {thinkingBudget:0} : /gemini-[3-9]/.test(m) ? {thinkingLevel:'minimal'} : null;
 const callGemini = async (text) => {
   const list = await getModels();
   const last = store.get('gmodel','');
-  const order = list.includes(last) ? [last, ...list.filter(m=>m!==last)] : list;
-  const body = JSON.stringify({contents:[{role:'user',parts:[{text},{inline_data:{mime_type:'image/jpeg',data:img.split(',')[1]}}]}],generationConfig:{responseMimeType:'application/json',temperature:.2}});
-  let lastErr, tries = 0;
-  for (let i=0; i<order.length && tries<5; i++) {
-    const model = order[i];
-    for (let again=0; again<2 && tries<5; again++) {
-      tries++;
-      const ac = new AbortController(), to = setTimeout(()=>ac.abort(), 60000);
+  const queue = list.includes(last) ? [last, ...list.filter(m=>m!==last)] : [...list];
+  const parts = [{text},{inline_data:{mime_type:'image/jpeg',data:img.split(',')[1]}}];
+  const ctrls = new Set();
+  const run = async (model) => {
+    let think = thinkCfg(model);
+    for (let k=0; k<2; k++) {
+      const ac = new AbortController(); ctrls.add(ac);
+      const to = setTimeout(()=>ac.abort(), 45000);
+      const gen = {responseMimeType:'application/json',temperature:.2};
+      if (think) gen.thinkingConfig = think;
       let r, j;
       try {
-        r = await fetch(API+'models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key()},body,signal:ac.signal});
+        r = await fetch(API+'models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key()},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:gen}),signal:ac.signal});
         j = await r.json().catch(()=>({}));
       } catch (e) {
-        clearTimeout(to);
-        if (e.name==='AbortError') { lastErr = Object.assign(new Error('Zeitüberschreitung'),{status:504}); break; }
-        throw e;
-      }
-      clearTimeout(to);
+        if (e.name==='AbortError') throw Object.assign(new Error('Zeitüberschreitung'),{status:504});
+        throw Object.assign(e,{net:true});
+      } finally { clearTimeout(to); ctrls.delete(ac); }
       if (r.ok) {
         const out = (j.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
         const m = out.match(/\{[\s\S]*\}/);
-        if (!m) { lastErr = new Error('Keine Antwort erhalten'); break; }
-        store.set('gmodel', model);
+        if (!m) throw new Error('Keine Antwort erhalten');
         return JSON.parse(m[0]);
       }
       const msg = j.error?.message || ('Fehler '+r.status);
-      lastErr = Object.assign(new Error(msg),{status:r.status});
-      if (r.status===400 && /key/i.test(msg) || r.status===403) throw lastErr;          // Key-Problem: nicht weiter probieren
-      if (r.status===404 || r.status===400) { store.set('gmodels',''); break; }        // Modell weg: nächstes
-      if (r.status===429) break;                                                         // Limit pro Modell: nächstes
-      if (r.status>=500) {                                                               // überlastet: kurz warten, einmal nochmal, dann nächstes
-        if (again===0) { status('Server ausgelastet, versuche nochmal …'); await sleep(1500); continue; }
-        break;
-      }
-      throw lastErr;
+      if (r.status===400 && think && /think/i.test(msg)) { think=null; continue; }   // Modell kennt die Einstellung nicht: ohne
+      const e = Object.assign(new Error(msg),{status:r.status});
+      if (r.status===403 || (r.status===400 && /api.?key/i.test(msg))) e.fatal = true;
+      if (r.status===404 || (r.status===400 && !e.fatal)) store.set('gmodels','');
+      throw e;
     }
-    if (i+1 < order.length && tries<5) status('Weiche auf anderes Modell aus …');
-  }
-  throw lastErr || new Error('Unbekannter Fehler');
+  };
+  return new Promise((resolve, reject) => {
+    let active=0, tries=0, done=false, lastErr=null;
+    const finish = (fn,v) => { done=true; ctrls.forEach(c=>c.abort()); fn(v); };
+    const launch = () => {
+      while (!done && active<2 && queue.length && tries<6) {
+        const model = queue.shift(); tries++; active++;
+        run(model).then(v => { if(done) return; store.set('gmodel',model); finish(resolve,v); },
+          e => {
+            active--; if (done) return; lastErr = e;
+            if (e.fatal || e.net) return finish(reject,e);
+            if (queue.length && tries<6) launch(); else if (active===0) finish(reject,lastErr);
+          });
+      }
+    };
+    launch();
+  });
 };
 
 const clean = v => ({
@@ -469,7 +481,10 @@ const fullText = () => {
   if (fmt==='short') return `${res.dish}: ${total}`;
   return `${res.dish}\n${on.map(i=>{const v=val(i);return `• ${i.name} (${r0(i.g)} g): ${r0(v.kcal)} kcal, E ${de(v.p)} g, K ${de(v.c)} g, F ${de(v.f)} g`}).join('\n')}\n\nGesamt: ${total}`;
 };
-$('copyAll').onclick = () => copy(fullText(),'In die Zwischenablage kopiert');
+$('copyAll').onclick = () => {
+  copy(fullText(),'Kopiert, Yazio öffnet …');
+  setTimeout(() => { let ok=false; try { ok = A?.openYazio?.(); } catch {} if (!ok) toast(A ? 'Kopiert. Yazio ist nicht installiert.' : 'Kopiert', !!A); }, 450);
+};
 $('res').addEventListener('click',e=>{
   const el=e.target.closest('[data-copy]'); if(!el) return;
   const k=el.dataset.copy, t=tot();
