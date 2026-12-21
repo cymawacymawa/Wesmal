@@ -12,22 +12,37 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - name: Secrets vorhanden?
+        id: chk
+        env:
+          K: ${{ secrets.KEYSTORE_B64 }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$K" ]; then echo "::warning::Secret KEYSTORE_B64 fehlt, Build übersprungen"; echo "go=no" >> "$GITHUB_OUTPUT"
+          elif gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then echo "Release existiert schon"; echo "go=no" >> "$GITHUB_OUTPUT"
+          else echo "go=yes" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
+        if: steps.chk.outputs.go == 'yes'
       - uses: actions/setup-java@v4
+        if: steps.chk.outputs.go == 'yes'
         with:
           distribution: temurin
           java-version: "17"
       - name: Android SDK
+        if: steps.chk.outputs.go == 'yes'
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;35.0.0" "platforms;android-35" > /dev/null
       - name: Keystore
+        if: steps.chk.outputs.go == 'yes'
         run: echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/wesmal.keystore"
       - name: Build
+        if: steps.chk.outputs.go == 'yes'
         env:
           KEYSTORE: ${{ runner.temp }}/wesmal.keystore
           KS_PASS: ${{ secrets.KS_PASS }}
           REPO: ${{ github.repository }}
         run: VERSION="${GITHUB_REF_NAME#v}" ./build.sh
       - name: Release
+        if: steps.chk.outputs.go == 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
