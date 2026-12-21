@@ -905,7 +905,7 @@ const checkUpdate = async manual => {
     upd = { ver:String(j.tag_name).replace(/^v/i,''), url:apk.browser_download_url, notes:String(j.body||'').slice(0,1500), mb:(apk.size/1048576).toFixed(1) };
     msg('');
     $('updVer').textContent = 'Version '+upd.ver+' ist da. Du hast '+myVer+'. Größe: '+upd.mb.replace('.',',')+' MB';
-    $('updNotes').textContent = upd.notes;
+    $('updNotes').textContent = String(upd.notes||'').replace(/\*\*/g,'').replace(/^- /gm,'• ');
     $('prog').className='prog'; $('dlMsg').textContent=''; $('doUpd').disabled=false; $('doUpd').textContent='Jetzt installieren';
     if (manual || !open) openSheet('upd');
   } catch (e) { if (manual) msg(e instanceof TypeError ? 'Keine Internetverbindung.' : 'Update-Suche fehlgeschlagen ('+e.message+').'); }
