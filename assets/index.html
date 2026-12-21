@@ -256,7 +256,8 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
       <div class="small" id="keyMsg"></div>
       <h3>Kopierformat</h3>
       <div class="row2" id="fmt">
-        <button class="chip" data-f="full" aria-pressed="true">Mit Zutaten</button>
+        <button class="chip" data-f="yazio" aria-pressed="true">Für Yazio-KI</button>
+        <button class="chip" data-f="full" aria-pressed="false">Ausführlich</button>
         <button class="chip" data-f="short" aria-pressed="false">Nur Gesamtwerte</button>
       </div>
       <h3>Tempo</h3>
@@ -303,7 +304,7 @@ const de = n => r1(n).toLocaleString('de-DE');
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const buzz = () => { try { A ? A.haptic() : navigator.vibrate?.(12); } catch {} };
 
-let mode='meal', stream=null, track=null, torchOn=false, img=null, res=null, busy=false, fmt=store.get('fmt','full'), spd=store.get('spd','bal');
+let mode='meal', stream=null, track=null, torchOn=false, img=null, res=null, busy=false, fmt=store.get('fmt2','yazio'), spd=store.get('spd','bal');
 
 /* ---------- toast & status ---------- */
 let tt;
@@ -460,8 +461,8 @@ const SCHEMA = `Antworte NUR mit JSON:
 Die Nährwerte jedes Eintrags gelten für genau dessen Grammzahl (nicht pro 100 g). Nur Zahlen ohne Einheit. Ist kein Essen und keine Nährwerttabelle zu sehen: "items":[] und Grund im hinweis.`;
 const prompt = (fix,prev) => {
   let s = mode==='meal'
-    ? 'Du bist Ernährungsexperte. Erkenne auf dem Foto jede Komponente der Mahlzeit einzeln (z. B. Reis, Hähnchen, Soße, Öl), schätze eine realistische Portion in Gramm und die Nährwerte dafür. Nutze Teller, Besteck oder Hände als Größenhinweis. Denk an verstecktes Fett wie Bratöl, Butter oder Dressing.'
-    : 'Lies die Nährwerttabelle bzw. Verpackung auf dem Foto exakt ab. Gib genau einen Eintrag zurück: name = Produktname (falls erkennbar), gramm = 100, Werte pro 100 g bzw. 100 ml. Nennt der Nutzer eine gegessene Menge, rechne darauf um.';
+    ? 'Du bist Ernährungsexperte. Erkenne auf dem Foto jede Komponente der Mahlzeit einzeln (z. B. Reis, Hähnchen, Soße, Öl), schätze eine realistische Portion in Gramm und die Nährwerte dafür. Nutze Teller, Besteck oder Hände als Größenhinweis. Denk an verstecktes Fett wie Bratöl, Butter oder Dressing. gericht = beschreibender Name des ganzen Gerichts (z. B. „Steak mit gekochten Eiern“). name jeder Zutat kurz mit Zubereitungsart und ohne Kommas (z. B. „Rinderhüftsteak gebraten“, „Eier gekocht“).'
+    : 'Lies die Nährwerttabelle bzw. Verpackung auf dem Foto exakt ab. Gib genau einen Eintrag zurück. gericht = Produktname mit Marke, falls erkennbar (z. B. „Kölln Knusper Schoko Müsli“). name = derselbe Produktname, gramm = 100, Werte pro 100 g bzw. 100 ml. Nennt der Nutzer eine gegessene Menge, rechne darauf um.';
   s += '\n\n'+SCHEMA;
   if (prev) s += `\n\nDeine bisherige Schätzung:\n${JSON.stringify(prev)}\nKorrektur vom Nutzer: "${fix}". Gib die vollständige korrigierte Schätzung zurück.`;
   return s;
@@ -588,7 +589,7 @@ $('hlist').addEventListener('click', e => {
   if (st) { const h=hist.find(x=>x.id===st.dataset.star); if(h){ h.fav=!h.fav; saveHist(); buzz(); drawHist(); } return; }
   const row = e.target.closest('[data-id]'); if (!row) return;
   const h = hist.find(x=>x.id===row.dataset.id); if (!h) return;
-  buzz(); img=null; res=clean(h.data); curId=h.id; render(false); setFav(); openSheet('res');
+  buzz(); img=null; res=clean(h.data); res.mode=h.mode||'meal'; curId=h.id; render(false); setFav(); openSheet('res');
 });
 $('histBtn').onclick = () => { buzz(); drawHist(); openSheet('hist'); };
 $('histBack').onclick = () => window.wesmalBack();
@@ -600,7 +601,7 @@ const analyze = async (fix) => {
     const v = await callGemini(prompt(fix, fix?raw():null));
     const c = clean(v);
     if (!c.items.length) { status(''); toast(c.note || 'Kein Essen erkannt',1); closeSheet(); unfreeze(); }
-    else { const keep = fix && curId && hist.some(h=>h.id===curId); if (!keep) curId=null; res=c; status(''); render(true); if (keep) setFav(); else recordNew(); openSheet('res'); buzz(); }
+    else { const keep = fix && curId && hist.some(h=>h.id===curId); if (!keep) curId=null; res=c; res.mode=mode; status(''); render(true); if (keep) setFav(); else recordNew(); openSheet('res'); buzz(); }
   } catch (e) {
     status('');
     const msg = e.status===429 ? 'Tageslimit erreicht, später nochmal' : e.status>=500 ? 'Gemini ist gerade überlastet, gleich nochmal versuchen' : (e.status===400||e.status===403) && /key|API_KEY|permission/i.test(e.message) ? 'API-Key ungültig' : (e instanceof TypeError ? 'Keine Internetverbindung' : e.message.slice(0,60));
@@ -646,6 +647,17 @@ const fullText = () => {
   const t=tot(), on=res.items.filter(i=>i.on);
   const total=`${r0(t.kcal)} kcal · Eiweiß ${de(t.p)} g · Kohlenhydrate ${de(t.c)} g · Fett ${de(t.f)} g`;
   if (fmt==='short') return `${res.dish}: ${total}`;
+  if (fmt==='yazio') {
+    const nm = x => String(x).replace(/[,;]+/g,' ').replace(/\s+/g,' ').trim();
+    const dish = nm(res.dish);
+    if (res.mode==='label') {
+      return on.map(i => {
+        const k = 100/(i.b.g||100), same = nm(i.name).toLowerCase()===dish.toLowerCase();
+        return `${dish}: ${r0(i.g)} g${same?'':' '+nm(i.name)} (pro 100 g: ${r0(i.b.kcal*k)} kcal, ${de(i.b.p*k)} g Eiweiß, ${de(i.b.c*k)} g Kohlenhydrate, ${de(i.b.f*k)} g Fett)`;
+      }).join('\n');
+    }
+    return `${dish}: ${on.map(i=>`${r0(i.g)} g ${nm(i.name)}`).join(', ')}`;
+  }
   return `${res.dish}\n${on.map(i=>{const v=val(i);return `• ${i.name} (${r0(i.g)} g): ${r0(v.kcal)} kcal, E ${de(v.p)} g, K ${de(v.c)} g, F ${de(v.f)} g`}).join('\n')}\n\nGesamt: ${total}`;
 };
 $('copyAll').onclick = () => {
@@ -705,7 +717,7 @@ const fillSet = () => { $('key').value=key(); $('keyMsg').textContent=''; $('fmt
 $('aistudio').onclick = e => { e.preventDefault(); const u='https://aistudio.google.com/apikey'; A ? A.open(u) : window.open(u); };
 $('paste').onclick = async () => { try { const t=await navigator.clipboard.readText(); if(t) $('key').value=t.trim(); } catch { $('key').focus(); toast('Lange tippen → Einfügen'); } };
 $('spd').onclick = e => { const v=e.target.dataset.s; if(!v) return; spd=v; store.set('spd',v); fillSet(); };
-$('fmt').onclick = e => { const f=e.target.dataset.f; if(!f) return; fmt=f; store.set('fmt',f); fillSet(); };
+$('fmt').onclick = e => { const f=e.target.dataset.f; if(!f) return; fmt=f; store.set('fmt2',f); fillSet(); };
 $('saveKey').onclick = async () => {
   const k=$('key').value.trim();
   if (!k) { $('keyMsg').className='small bad'; $('keyMsg').textContent='Bitte zuerst einen Key einfügen.'; return; }
