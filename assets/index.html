@@ -170,6 +170,11 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
 .cancel{display:none!important}
 .busy .cancel{display:grid!important}
 .busy .logo,.busy .topr{display:none}
+/* blur warning */
+.warn{position:absolute;left:50%;top:calc(76px + var(--st,0px));transform:translate(-50%,-10px);z-index:6;display:flex;align-items:center;gap:10px;padding:6px 6px 6px 16px;border-radius:99px;background:rgba(20,18,26,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);font-weight:700;font-size:14.5px;white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .25s,transform .3s cubic-bezier(.2,1.3,.4,1),visibility .25s;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.warn.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.warn i{font-style:normal;color:var(--c)}
+.warn button{height:36px;padding:0 14px;border-radius:99px;background:var(--lime);color:#111;font-weight:800;font-size:14px}
 /* updates */
 .ver{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:26px;padding-top:18px;border-top:1px solid var(--s2)}
 .ver b{font-weight:800}.ver span{color:var(--mute);font-size:14px}
@@ -206,6 +211,7 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
   <div class="zoom" id="zoomLbl"></div>
   <div class="finder"><b></b><b></b><b></b><b></b><div class="scan"></div></div>
   <div class="status"><span id="status"></span></div>
+  <div class="warn" id="warn" role="alert"><span><i>⚠</i> <span id="warnT">Foto wirkt unscharf</span></span><button id="retake">Nochmal</button></div>
   <div class="bottom">
     <div class="seg" id="seg"><div class="pill" id="pill"></div><button data-m="meal" aria-pressed="true">Mahlzeit</button><button data-m="label" aria-pressed="false">Nährwerttabelle</button></div>
     <div class="ctrls">
@@ -409,6 +415,37 @@ const focusAt = (cx, cy) => {
   cam.addEventListener('click', e => { if (!('ontouchstart' in window) && live()) focusAt(e.clientX, e.clientY); });
 }
 
+/* Schärfe-Check direkt auf dem Handy: Stärke der schärfsten Kanten, waagerecht und senkrecht getrennt
+   (99. Perzentil der 2. Ableitung). Der schwächere Wert zählt, so fällt auch Verwackeln in eine Richtung auf. */
+const quality = (src,w,h) => {
+  try {
+    const s = 480/Math.max(w,h), W = Math.max(8,Math.round(w*s)), H = Math.max(8,Math.round(h*s));
+    const c = document.createElement('canvas'); c.width=W; c.height=H;
+    const x = c.getContext('2d',{willReadFrequently:true}); x.drawImage(src,0,0,W,H);
+    const d = x.getImageData(0,0,W,H).data, g = new Float32Array(W*H);
+    let sum = 0;
+    for (let i=0,j=0; i<g.length; i++, j+=4) { g[i] = .299*d[j]+.587*d[j+1]+.114*d[j+2]; sum += g[i]; }
+    const hx = new Uint32Array(511), hy = new Uint32Array(511); let n = 0;
+    for (let y=1; y<H-1; y++) for (let xx=1; xx<W-1; xx++) {
+      const i = y*W+xx, c2 = 2*g[i];
+      hx[Math.min(510, Math.round(Math.abs(g[i-1]+g[i+1]-c2)))]++;
+      hy[Math.min(510, Math.round(Math.abs(g[i-W]+g[i+W]-c2)))]++; n++;
+    }
+    const p99 = h => { let acc = 0; const lim = n*.99; for (let v=0; v<=510; v++) { acc += h[v]; if (acc >= lim) return v; } return 510; };
+    return { sharp: Math.min(p99(hx), p99(hy)), bright: sum/g.length };
+  } catch { return null; }
+};
+let warnFor = 0;
+const checkPhoto = (src,w,h) => {
+  const q = quality(src,w,h); if (!q) return;
+  const limit = mode==='label' ? 22 : 16;
+  const msg = q.bright < 35 ? 'Foto ist sehr dunkel' : q.sharp < limit ? (mode==='label' ? 'Schrift wirkt unscharf' : 'Foto wirkt unscharf') : '';
+  if (!msg || !busy) return;
+  $('warnT').textContent = msg; $('warn').classList.add('show'); warnFor = Date.now(); buzz();
+};
+const hideWarn = () => $('warn').classList.remove('show');
+$('retake').onclick = () => { hideWarn(); if (busy && cancelScan) cancelScan(); else if (busy) { /* Modelle noch nicht geladen */ } };
+
 const toJpeg = (src,w,h) => { const s=Math.min(1,(mode==='label'?1100:800)/Math.max(w,h)); const c=document.createElement('canvas'); c.width=Math.round(w*s); c.height=Math.round(h*s); c.getContext('2d').drawImage(src,0,0,c.width,c.height); return c.toDataURL('image/jpeg',.82); };
 
 $('shoot').onclick = () => {
@@ -421,14 +458,18 @@ $('shoot').onclick = () => {
     const vw=v.videoWidth, vh=v.videoHeight, cw=vw/dzoom, ch=vh/dzoom, c=document.createElement('canvas');
     c.width=Math.round(cw); c.height=Math.round(ch); c.getContext('2d').drawImage(v,(vw-cw)/2,(vh-ch)/2,cw,ch,0,0,c.width,c.height);
     img = toJpeg(c,c.width,c.height);
-  } else img = toJpeg(v,v.videoWidth,v.videoHeight);
-  freeze(img); analyze();
+    freeze(img); analyze(); checkPhoto(c,c.width,c.height);
+  } else {
+    img = toJpeg(v,v.videoWidth,v.videoHeight);
+    const fr = document.createElement('canvas'); fr.width=v.videoWidth; fr.height=v.videoHeight; fr.getContext('2d').drawImage(v,0,0);
+    freeze(img); analyze(); checkPhoto(fr,fr.width,fr.height);
+  }
 };
 $('gal').onclick = () => { if(!busy){ if(!key()){openSheet('set');return;} $('file').click(); } };
 $('file').onchange = e => {
   const f=e.target.files[0]; e.target.value=''; if(!f) return;
   const u=URL.createObjectURL(f), im=new Image();
-  im.onload=()=>{ img=toJpeg(im,im.naturalWidth,im.naturalHeight); URL.revokeObjectURL(u); freeze(img); analyze(); };
+  im.onload=()=>{ img=toJpeg(im,im.naturalWidth,im.naturalHeight); URL.revokeObjectURL(u); freeze(img); analyze(); checkPhoto(im,im.naturalWidth,im.naturalHeight); };
   im.onerror=()=>{ URL.revokeObjectURL(u); toast('Bild konnte nicht geöffnet werden',1); };
   im.src=u;
 };
@@ -618,7 +659,7 @@ const analyze = async (fix) => {
     const msg = e.status===429 ? 'Tageslimit erreicht, später nochmal' : e.status>=500 ? 'Gemini ist gerade überlastet, gleich nochmal versuchen' : (e.status===400||e.status===403) && /key|API_KEY|permission/i.test(e.message) ? 'API-Key ungültig' : (e instanceof TypeError ? 'Keine Internetverbindung' : e.message.slice(0,60));
     toast(msg,1);
     if (/Key/.test(msg)) openSheet('set'); else if (fix && res) openSheet('res'); else unfreeze();
-  } finally { busy=false; cancelScan=null; $('app').classList.remove('busy'); }
+  } finally { busy=false; cancelScan=null; hideWarn(); $('app').classList.remove('busy'); }
 };
 $('cancel').onclick = () => { if (busy && cancelScan) { buzz(); cancelScan(); } };
 
