@@ -41,6 +41,33 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCb;
     private static WeakReference<MainActivity> current;
     private volatile boolean downloading;
+    private int cutoutTop = 0;
+
+    private void pushInsets() {
+        if (web != null) web.evaluateJavascript("window.wesmalInsets&&wesmalInsets(" + cutoutTop + ")", null);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void hideBars() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            android.view.WindowInsetsController c = getWindow().getInsetsController();
+            if (c != null) {
+                c.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                c.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        }
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) hideBars();
+    }
 
     static void notifyJs(String fn, String arg) {
         MainActivity a = current != null ? current.get() : null;
@@ -109,18 +136,30 @@ public class MainActivity extends Activity {
         web.setBackgroundColor(Color.parseColor("#0C0B10"));
         setContentView(web);
 
+        if (Build.VERSION.SDK_INT >= 28) {
+            android.view.WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= 30
+                ? android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                : android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(lp);
+        }
+        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
+        hideBars();
+
         web.setOnApplyWindowInsetsListener((v, ins) -> {
-            int top, bottom;
+            int ime = 0, cut = 0;
             if (Build.VERSION.SDK_INT >= 30) {
-                android.graphics.Insets s = ins.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.ime());
-                top = s.top; bottom = s.bottom;
+                ime = ins.getInsets(WindowInsets.Type.ime()).bottom;
             } else {
-                top = ins.getSystemWindowInsetTop(); bottom = ins.getSystemWindowInsetBottom();
+                ime = Math.max(0, ins.getSystemWindowInsetBottom());
             }
-            v.setPadding(0, top, 0, bottom);
+            if (Build.VERSION.SDK_INT >= 28 && ins.getDisplayCutout() != null) cut = ins.getDisplayCutout().getSafeInsetTop();
+            v.setPadding(0, 0, 0, ime);
+            float d = getResources().getDisplayMetrics().density;
+            cutoutTop = Math.round(cut / d);
+            pushInsets();
             return ins;
         });
-
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -144,6 +183,8 @@ public class MainActivity extends Activity {
                 }
                 return null;
             }
+            @Override
+            public void onPageFinished(WebView view, String url) { pushInsets(); }
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 Uri u = req.getUrl();

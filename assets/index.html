@@ -22,7 +22,7 @@ svg{display:block}
 .cam img.frozen{display:none}
 .cam.frozen img.frozen{display:block}
 .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55) 0,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 58%,rgba(0,0,0,.8) 100%);pointer-events:none}
-.top{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:14px 18px;z-index:3}
+.top{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:calc(14px + var(--st,0px)) 18px 14px;z-index:3}
 .logo{font-weight:900;font-size:26px;letter-spacing:-.04em}
 .logo i{font-style:normal;color:var(--lime)}
 .iconbtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.12);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
@@ -118,6 +118,13 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
 .btn.alt{background:var(--s2);width:58px}
 .btn svg{width:22px;height:22px}
 
+/* full-screen page */
+.sheet.full{top:0;max-height:none;border-radius:0;background:var(--bg);transform:translateX(100%);box-shadow:none;transition:transform .38s cubic-bezier(.2,1,.3,1)}
+.sheet.full.show{transform:none}
+.phead{display:flex;align-items:center;gap:6px;padding:calc(10px + var(--st,0px)) 12px 6px;flex:none}
+.phead b{font-size:18px;font-weight:800}
+.phead .iconbtn{background:var(--s2)}
+.phead .iconbtn[hidden]{display:none}
 /* settings */
 .set h2{font-size:26px;font-weight:900;letter-spacing:-.03em;margin:6px 0 6px}
 .set p{color:var(--mute);font-size:15px;line-height:1.5}
@@ -196,8 +203,8 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
     </div>
   </div>
 
-  <div class="sheet set" id="set" role="dialog" aria-label="Einstellungen">
-    <div class="grab"></div>
+  <div class="sheet set full" id="set" role="dialog" aria-label="Einstellungen">
+    <div class="phead"><button class="iconbtn" id="setBack" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><b>Einstellungen</b></div>
     <div class="sc">
       <h2>Einrichten</h2>
       <p>wesmal nutzt Gemini, um dein Essen zu erkennen. Dafür brauchst du einen eigenen API-Key, kostenlos und in einer Minute erledigt.</p>
@@ -273,19 +280,27 @@ $('seg').onclick = e => {
 };
 
 /* ---------- camera ---------- */
+let camWant=false, camBusy=false;
 const startCam = async () => {
-  if (stream) return;
+  camWant=true;
+  if (stream || camBusy) return;
+  camBusy=true;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    const st = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    camBusy=false;
+    if (!camWant) { st.getTracks().forEach(t=>t.stop()); return; }
+    stream = st;
     $('vid').srcObject = stream; track = stream.getVideoTracks()[0];
     $('nocam').classList.remove('show');
     const caps = track.getCapabilities?.() || {};
     $('torch').style.visibility = caps.torch ? 'visible' : 'hidden';
-  } catch (e) { $('nocam').classList.add('show'); $('torch').style.visibility='hidden'; }
+  } catch (e) { camBusy=false; $('nocam').classList.add('show'); $('torch').style.visibility='hidden'; }
 };
-const stopCam = () => { stream?.getTracks().forEach(t=>t.stop()); stream=null; track=null; torchOn=false; $('torch').classList.remove('on'); };
-window.wesmalPause = stopCam;
-window.wesmalResume = () => { if (!$('cam').classList.contains('frozen')) startCam(); };
+const stopCam = () => { camWant=false; stream?.getTracks().forEach(t=>t.stop()); stream=null; track=null; torchOn=false; $('torch').classList.remove('on'); };
+let paused=false;
+const syncCam = () => { const want = !paused && open!=='set' && !$('cam').classList.contains('frozen'); if (want) startCam(); else stopCam(); };
+window.wesmalPause = () => { paused=true; stopCam(); };
+window.wesmalResume = () => { paused=false; syncCam(); };
 
 $('torch').onclick = async () => {
   if (!track) return; torchOn=!torchOn; buzz();
@@ -312,7 +327,7 @@ $('file').onchange = e => {
   im.src=u;
 };
 const freeze = src => { $('frozen').src=src; $('cam').classList.add('frozen'); stopCam(); };
-const unfreeze = () => { $('cam').classList.remove('frozen'); img=null; startCam(); };
+const unfreeze = () => { $('cam').classList.remove('frozen'); img=null; syncCam(); };
 
 /* ---------- Gemini ---------- */
 const key = () => store.get('gkey','').trim();
@@ -432,9 +447,10 @@ $('again').onclick = () => { closeSheet(); res=null; unfreeze(); };
 
 /* ---------- sheets ---------- */
 let open=null;
-const openSheet = id => { if(open&&open!==id) $(open).classList.remove('show'); open=id; $(id).classList.add('show'); $('veil').classList.add('show'); if(id==='set') fillSet(); };
-const closeSheet = () => { if(!open) return; $(open).classList.remove('show'); $('veil').classList.remove('show'); open=null; };
+const openSheet = id => { if(open&&open!==id) $(open).classList.remove('show'); open=id; $(id).classList.add('show'); $('veil').classList.toggle('show',id!=='set'); if(id==='set') { fillSet(); $('setBack').hidden=!key(); } syncCam(); };
+const closeSheet = () => { if(!open) return; $(open).classList.remove('show'); $('veil').classList.remove('show'); open=null; syncCam(); };
 $('veil').onclick = () => { if(open==='set'&&!key()) return; closeSheet(); };
+$('setBack').onclick = () => window.wesmalBack();
 $('gear').onclick = () => openSheet('set');
 window.wesmalBack = () => {
   if (open==='set' && key()) { closeSheet(); if(res&&img) openSheet('res'); return true; }
@@ -444,7 +460,7 @@ window.wesmalBack = () => {
   return false;
 };
 // swipe down to close
-document.querySelectorAll('.sheet').forEach(sh=>{
+document.querySelectorAll('.sheet:not(.full)').forEach(sh=>{
   let y0=null,dy=0; const g=sh.querySelector('.grab'), sc=sh.querySelector('.sc');
   sh.addEventListener('touchstart',e=>{ if(e.target===g||sc.scrollTop<=0) {y0=e.touches[0].clientY;dy=0;} },{passive:true});
   sh.addEventListener('touchmove',e=>{ if(y0===null) return; dy=e.touches[0].clientY-y0; if(dy>0){sh.style.transition='none';sh.style.transform=`translateY(${dy}px)`;} },{passive:true});
@@ -520,12 +536,13 @@ window.wesmalDlFail = m => {
 $('ver').textContent = 'Version '+myVer;
 if (A && REPO.indexOf('__')<0 && Date.now()-(+store.get('updCheck','0'))>6*3600e3) setTimeout(()=>checkUpdate(false),2500);
 
+window.wesmalInsets = top => document.documentElement.style.setProperty('--st', (+top||0)+'px');
+
 /* ---------- boot ---------- */
 requestAnimationFrame(placePill);
 addEventListener('resize',placePill);
 document.fonts?.ready.then(placePill);
-startCam();
-if (!key()) setTimeout(()=>openSheet('set'),400);
+if (!key()) openSheet('set'); else syncCam();
 }
 </script>
 </body>
