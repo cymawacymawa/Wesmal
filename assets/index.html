@@ -9,16 +9,17 @@
 <style>
 :root{--bg:#0c0b10;--s1:#16141c;--s2:#211e2a;--s3:#2c2837;--ink:#f6f4f8;--mute:#9a94a6;--lime:#c8f560;--kcal:#ff6b4a;--p:#5ac8fa;--c:#ffcc4d;--f:#ff7aa8;--r:22px}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 Inter,Roboto,system-ui,sans-serif;overflow:hidden;user-select:none}
+html,body{height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 Inter,Roboto,system-ui,sans-serif;overflow:hidden;overflow:clip;user-select:none}
 button,input{font:inherit;color:inherit;border:0;background:none}
 button{cursor:pointer;padding:0}
 input{user-select:text}
 svg{display:block}
-.app{position:fixed;inset:0;overflow:hidden}
+.app{position:fixed;inset:0;overflow:hidden;overflow:clip}
 
 /* camera */
-.cam{position:absolute;inset:0;background:#000;overflow:hidden}
+.cam{position:absolute;inset:0;background:#000;overflow:hidden;overflow:clip}
 .cam video,.cam img.frozen{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam video{opacity:0;transition:opacity .2s}.cam video.on{opacity:1}
 .cam img.frozen{display:none}
 .cam.frozen img.frozen{display:block}
 .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55) 0,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 58%,rgba(0,0,0,.8) 100%);pointer-events:none}
@@ -191,12 +192,34 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
 .toast.show{transform:translate(-50%,0);opacity:1;visibility:visible}
 .toast svg{width:18px;height:18px;color:#2a9d3a}.toast.err svg{display:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* eigene Fotoauswahl (wie bei Discord) */
+#pick{height:72%;max-height:none}
+.phd{display:flex;align-items:center;justify-content:space-between;padding:4px 16px 8px 20px;flex:none}
+.phd b{font-size:20px;font-weight:800;letter-spacing:-.01em}
+#pick .sc{padding:0 3px 20px;flex:1}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.pgrid button{position:relative;aspect-ratio:1;overflow:hidden;border-radius:4px;background:var(--s2);transition:transform .15s}
+.pgrid button:active{transform:scale(.94)}
+.pgrid img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .2s}
+.pgrid img.ok{opacity:1}
+.pgrid .more{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--mute);font-weight:700;font-size:13px}
+.pgrid .more svg{width:28px;height:28px}
+.pask{display:none;text-align:center;padding:30px 28px}
+.pask.show{display:block}
+.pask .pic{width:64px;height:64px;border-radius:20px;background:var(--s2);display:grid;place-items:center;margin:0 auto 14px;color:var(--lime)}
+.pask .pic svg{width:30px;height:30px}
+.pask b{display:block;font-size:19px;margin-bottom:6px}
+.pask p{color:var(--mute);font-size:14.5px;line-height:1.45;margin:0 0 18px}
+.pask .btn{width:100%}
+.pask .link2{display:inline-block;margin-top:14px;color:var(--mute);font-weight:600;font-size:14px;text-decoration:underline}
+.pempty{color:var(--mute);text-align:center;padding:40px 20px;display:none}
 </style>
 </head>
 <body>
 <div class="app" id="app">
   <div class="cam" id="cam">
-    <video id="vid" playsinline muted autoplay></video>
+    <video id="vid" playsinline muted autoplay poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
     <img class="frozen" id="frozen" alt="">
     <div class="nocam" id="nocam"><div><b>Kamera nicht verfügbar</b>Erlaube den Kamerazugriff in den Einstellungen oder wähle ein Foto aus der Galerie.</div></div>
   </div>
@@ -286,6 +309,22 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
     </div>
   </div>
 
+  <div class="sheet" id="pick" role="dialog" aria-label="Foto wählen">
+    <div class="grab"></div>
+    <div class="phd"><b>Fotos</b><button class="chip" id="pickSys">Andere Alben</button></div>
+    <div class="sc" id="pickSc">
+      <div class="pask" id="pask">
+        <div class="pic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg></div>
+        <b>Deine Fotos direkt hier</b>
+        <p>Erlaube wesmal den Zugriff, dann siehst du deine letzten Fotos sofort. Sie bleiben auf dem Handy, nur das Foto, das du antippst, geht an Gemini.</p>
+        <button class="btn main" id="pAllow">Zugriff erlauben</button>
+        <a href="#" class="link2" id="pSys2">Stattdessen Android-Auswahl öffnen</a>
+      </div>
+      <div class="pgrid" id="pgrid"></div>
+      <div class="pempty" id="pempty">Keine Fotos gefunden</div>
+    </div>
+  </div>
+
   <div class="sheet set" id="upd" role="dialog" aria-label="Update">
     <div class="grab"></div>
     <div class="sc">
@@ -347,7 +386,7 @@ const startCam = async () => {
     camBusy=false;
     if (!camWant) { st.getTracks().forEach(t=>t.stop()); return; }
     stream = st;
-    $('vid').srcObject = stream; track = stream.getVideoTracks()[0];
+    $('vid').classList.remove('on'); $('vid').srcObject = stream; track = stream.getVideoTracks()[0];
     $('nocam').classList.remove('show');
     const caps = track.getCapabilities?.() || {};
     $('torch').style.visibility = caps.torch ? 'visible' : 'hidden';
@@ -356,11 +395,12 @@ const startCam = async () => {
     focusCaps = caps; setDigital(1);
   } catch (e) { camBusy=false; $('nocam').classList.add('show'); $('torch').style.visibility='hidden'; }
 };
-const stopCam = () => { camWant=false; setDigital(1); zoom=1; stream?.getTracks().forEach(t=>t.stop()); stream=null; track=null; torchOn=false; $('torch').classList.remove('on'); };
+$('vid').addEventListener('playing', () => $('vid').classList.add('on'));
+const stopCam = () => { camWant=false; $('vid').classList.remove('on'); setDigital(1); zoom=1; stream?.getTracks().forEach(t=>t.stop()); stream=null; track=null; torchOn=false; $('torch').classList.remove('on'); };
 let paused=false;
 const syncCam = () => { const want = !paused && !['set','hist'].includes(open) && base!=='hist' && !$('cam').classList.contains('frozen'); if (want) startCam(); else stopCam(); };
 window.wesmalPause = () => { paused=true; stopCam(); };
-window.wesmalResume = () => { paused=false; syncCam(); warm(); };
+window.wesmalResume = () => { paused=false; syncCam(); warm(); if (open==='pick' && canPick()) drawPick(); };
 
 $('torch').onclick = async () => {
   if (!track) return; torchOn=!torchOn; buzz();
@@ -415,14 +455,15 @@ const focusAt = (cx, cy) => {
   cam.addEventListener('click', e => { if (!('ontouchstart' in window) && live()) focusAt(e.clientX, e.clientY); });
 }
 
-/* Schärfe-Check direkt auf dem Handy: Stärke der schärfsten Kanten, waagerecht und senkrecht getrennt
-   (99. Perzentil der 2. Ableitung). Der schwächere Wert zählt, so fällt auch Verwackeln in eine Richtung auf. */
-const quality = (src,w,h) => {
+/* Bild in Sendegröße (so sieht es auch Gemini) */
+const sendCanvas = (src,w,h) => { const s=Math.min(1,(mode==='label'?1100:800)/Math.max(w,h)); const c=document.createElement('canvas'); c.width=Math.max(1,Math.round(w*s)); c.height=Math.max(1,Math.round(h*s)); c.getContext('2d',{willReadFrequently:true}).drawImage(src,0,0,c.width,c.height); return c; };
+/* Schärfe-Check direkt auf dem Handy, auf dem Bild in Sendegröße, nur die mittleren 60 % (da liegt das Essen):
+   Stärke der schärfsten Kanten, waagerecht und senkrecht getrennt (99. Perzentil der 2. Ableitung).
+   Der schwächere Wert zählt, so fällt auch Verwackeln in eine Richtung auf. */
+const quality = c => {
   try {
-    const s = 480/Math.max(w,h), W = Math.max(8,Math.round(w*s)), H = Math.max(8,Math.round(h*s));
-    const c = document.createElement('canvas'); c.width=W; c.height=H;
-    const x = c.getContext('2d',{willReadFrequently:true}); x.drawImage(src,0,0,W,H);
-    const d = x.getImageData(0,0,W,H).data, g = new Float32Array(W*H);
+    const W0=c.width, H0=c.height, W=Math.max(8,Math.round(W0*.6)), H=Math.max(8,Math.round(H0*.6));
+    const d = c.getContext('2d',{willReadFrequently:true}).getImageData(Math.round((W0-W)/2),Math.round((H0-H)/2),W,H).data, g = new Float32Array(W*H);
     let sum = 0;
     for (let i=0,j=0; i<g.length; i++, j+=4) { g[i] = .299*d[j]+.587*d[j+1]+.114*d[j+2]; sum += g[i]; }
     const hx = new Uint32Array(511), hy = new Uint32Array(511); let n = 0;
@@ -436,9 +477,9 @@ const quality = (src,w,h) => {
   } catch { return null; }
 };
 let warnFor = 0;
-const checkPhoto = (src,w,h) => {
-  const q = quality(src,w,h); if (!q) return;
-  const limit = mode==='label' ? 22 : 16;
+const checkPhoto = (c,q) => {
+  q = q || quality(c); if (!q) return;
+  const limit = mode==='label' ? 14 : 12;
   const msg = q.bright < 35 ? 'Foto ist sehr dunkel' : q.sharp < limit ? (mode==='label' ? 'Schrift wirkt unscharf' : 'Foto wirkt unscharf') : '';
   if (!msg || !busy) return;
   $('warnT').textContent = msg; $('warn').classList.add('show'); warnFor = Date.now(); buzz();
@@ -446,30 +487,83 @@ const checkPhoto = (src,w,h) => {
 const hideWarn = () => $('warn').classList.remove('show');
 $('retake').onclick = () => { hideWarn(); if (busy && cancelScan) cancelScan(); else if (busy) { /* Modelle noch nicht geladen */ } };
 
-const toJpeg = (src,w,h) => { const s=Math.min(1,(mode==='label'?1100:800)/Math.max(w,h)); const c=document.createElement('canvas'); c.width=Math.round(w*s); c.height=Math.round(h*s); c.getContext('2d').drawImage(src,0,0,c.width,c.height); return c.toDataURL('image/jpeg',.82); };
 
-$('shoot').onclick = () => {
-  if (busy) return;
+/* Serienbild: Beim Antippen wackelt das Handy am meisten. Darum 4 Bilder in ~200 ms nehmen und das schärfste schicken. */
+let shooting = false;
+const nextFrame = v => new Promise(r => { let done=false; const go=()=>{ if(!done){done=true;r();} };
+  if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(go); setTimeout(go, 90); });
+$('shoot').onclick = async () => {
+  if (busy || shooting) return;
   if (!key()) { openSheet('set'); return; }
   const v=$('vid');
   if (!stream || !v.videoWidth) { $('file').click(); return; }
-  buzz();
-  if (dzoom>1) {
-    const vw=v.videoWidth, vh=v.videoHeight, cw=vw/dzoom, ch=vh/dzoom, c=document.createElement('canvas');
-    c.width=Math.round(cw); c.height=Math.round(ch); c.getContext('2d').drawImage(v,(vw-cw)/2,(vh-ch)/2,cw,ch,0,0,c.width,c.height);
-    img = toJpeg(c,c.width,c.height);
-    freeze(img); analyze(); checkPhoto(c,c.width,c.height);
-  } else {
-    img = toJpeg(v,v.videoWidth,v.videoHeight);
-    const fr = document.createElement('canvas'); fr.width=v.videoWidth; fr.height=v.videoHeight; fr.getContext('2d').drawImage(v,0,0);
-    freeze(img); analyze(); checkPhoto(fr,fr.width,fr.height);
-  }
+  buzz(); shooting = true;
+  const grab = () => {
+    const vw=v.videoWidth, vh=v.videoHeight;
+    if (dzoom>1) { const cw=vw/dzoom, ch=vh/dzoom, c=document.createElement('canvas'); c.width=Math.round(cw); c.height=Math.round(ch); c.getContext('2d').drawImage(v,(vw-cw)/2,(vh-ch)/2,cw,ch,0,0,c.width,c.height); return sendCanvas(c,c.width,c.height); }
+    return sendCanvas(v,vw,vh);
+  };
+  try {
+    let best = grab(), bq = quality(best);
+    $('frozen').src = best.toDataURL('image/jpeg',.7); $('cam').classList.add('frozen'); // sofort einfrieren, Kamera läuft für die Serie noch kurz weiter
+    for (let k=0; k<3 && stream; k++) {
+      await nextFrame(v);
+      const c = grab(), q = quality(c);
+      if (q && (!bq || q.sharp > bq.sharp)) { best = c; bq = q; }
+    }
+    img = best.toDataURL('image/jpeg',.82);
+    freeze(img); analyze(); checkPhoto(best,bq);
+  } finally { shooting = false; }
 };
-$('gal').onclick = () => { if(!busy){ if(!key()){openSheet('set');return;} $('file').click(); } };
+/* Eigene Fotoauswahl: letzte Fotos als Raster direkt in der App (wie bei Discord), statt Androids Auswahl */
+const canPick = () => !!(A && A.mediaState && A.recent);
+let pOff = 0, pEnd = false;
+const tile = id => {
+  const b = document.createElement('button'); b.setAttribute('aria-label','Foto wählen');
+  const im = new Image(); im.loading='lazy'; im.decoding='async'; im.alt='';
+  im.onload = () => im.classList.add('ok'); im.src = '/media/t/'+id;
+  b.appendChild(im); b.onclick = () => pickPhoto(id, im); return b;
+};
+const morePics = () => {
+  if (pEnd) return;
+  let ids = []; try { ids = JSON.parse(A.recent(pOff, 60)); } catch {}
+  pOff += ids.length; if (ids.length < 60) pEnd = true;
+  const g = $('pgrid'), f = document.createDocumentFragment(); ids.forEach(id => f.appendChild(tile(id))); g.appendChild(f);
+  $('pempty').style.display = !g.querySelector('img') ? 'block' : 'none';
+};
+const drawPick = () => {
+  const st = A.mediaState(), g = $('pgrid');
+  $('pask').classList.toggle('show', st==='none' || st==='blocked');
+  $('pAllow').textContent = st==='blocked' ? 'In den Einstellungen erlauben' : 'Zugriff erlauben';
+  g.innerHTML = ''; pOff = 0; pEnd = false; $('pempty').style.display='none';
+  if (st==='none' || st==='blocked') return;
+  if (st==='partial') { // Android 14+: nur ausgewählte Fotos freigegeben
+    const b = document.createElement('button'); b.className='more';
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Mehr Fotos';
+    b.onclick = () => A.askMedia(); g.appendChild(b);
+  }
+  $('pickSc').scrollTop = 0; morePics();
+};
+$('pickSc').addEventListener('scroll', e => { const s=e.target; if (s.scrollTop + s.clientHeight > s.scrollHeight - 600) morePics(); }, {passive:true});
+window.wesmalMedia = () => { if (open==='pick') drawPick(); };
+$('pAllow').onclick = () => A.askMedia();
+const sysPick = e => { e && e.preventDefault(); closeSheet(); $('file').click(); };
+$('pickSys').onclick = sysPick; $('pSys2').onclick = sysPick;
+const usePhoto = im => { const c=sendCanvas(im,im.naturalWidth,im.naturalHeight); img=c.toDataURL('image/jpeg',.82); freeze(img); analyze(); checkPhoto(c); };
+const pickPhoto = (id, th) => {
+  if (busy) return;
+  buzz(); closeSheet();
+  if (th && th.complete && th.naturalWidth) freeze(th.src); // sofort das Vorschaubild zeigen
+  const im = new Image();
+  im.onload = () => usePhoto(im);
+  im.onerror = () => { toast('Bild konnte nicht geöffnet werden',1); if (!busy) unfreeze(); };
+  im.src = '/media/f/'+id;
+};
+$('gal').onclick = () => { if(!busy){ if(!key()){openSheet('set');return;} if (canPick()) { openSheet('pick'); drawPick(); } else $('file').click(); } };
 $('file').onchange = e => {
   const f=e.target.files[0]; e.target.value=''; if(!f) return;
   const u=URL.createObjectURL(f), im=new Image();
-  im.onload=()=>{ img=toJpeg(im,im.naturalWidth,im.naturalHeight); URL.revokeObjectURL(u); freeze(img); analyze(); checkPhoto(im,im.naturalWidth,im.naturalHeight); };
+  im.onload=()=>{ URL.revokeObjectURL(u); usePhoto(im); };
   im.onerror=()=>{ URL.revokeObjectURL(u); toast('Bild konnte nicht geöffnet werden',1); };
   im.src=u;
 };
@@ -753,6 +847,7 @@ window.wesmalBack = () => {
   if (open==='res' && base==='hist') { closeSheet(); res=null; curId=null; return true; }
   if (open==='res') { closeSheet(); res=null; curId=null; unfreeze(); return true; }
   if (open==='hist') { closeSheet(); return true; }
+  if (open==='pick') { closeSheet(); return true; }
   if (busy && cancelScan) { cancelScan(); return true; }
   if ($('cam').classList.contains('frozen') && !busy) { unfreeze(); return true; }
   return false;

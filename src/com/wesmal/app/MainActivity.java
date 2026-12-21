@@ -31,11 +31,20 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.lang.ref.WeakReference;
+import org.json.JSONArray;
 import org.json.JSONObject;
+import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
+import android.provider.MediaStore;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.util.HashMap;
 
 public class MainActivity extends Activity {
     private static final String HOST = "wesmal.app";
-    private static final int REQ_CAM = 1, REQ_PICK = 2;
+    private static final int REQ_CAM = 1, REQ_PICK = 2, REQ_MEDIA = 3;
     private WebView web;
     private PermissionRequest pendingPerm;
     private ValueCallback<Uri[]> fileCb;
@@ -168,6 +177,85 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+
+    /* ---------- Eigene Fotoauswahl (wie bei Discord): letzte Fotos direkt in der App ---------- */
+    private String[] mediaPerms() {
+        if (Build.VERSION.SDK_INT >= 34) return new String[]{Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED};
+        if (Build.VERSION.SDK_INT >= 33) return new String[]{Manifest.permission.READ_MEDIA_IMAGES};
+        return new String[]{Manifest.permission.READ_EXTERNAL_STORAGE};
+    }
+    private boolean has(String p) { return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED; }
+    String mediaState() {
+        if (Build.VERSION.SDK_INT >= 33 ? has(Manifest.permission.READ_MEDIA_IMAGES) : has(Manifest.permission.READ_EXTERNAL_STORAGE)) return "full";
+        if (Build.VERSION.SDK_INT >= 34 && has(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)) return "partial";
+        boolean asked = getPreferences(MODE_PRIVATE).getBoolean("mediaAsked", false);
+        // Schon gefragt und Android zeigt den Dialog nicht mehr an: nur noch über die App-Einstellungen
+        if (asked && !shouldShowRequestPermissionRationale(mediaPerms()[0])) return "blocked";
+        return "none";
+    }
+    private String recentImages(int offset, int limit) {
+        JSONArray out = new JSONArray();
+        String[] cols = {MediaStore.Images.Media._ID};
+        try (Cursor c = getContentResolver().query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, cols, null, null,
+                MediaStore.Images.Media.DATE_ADDED + " DESC")) {
+            if (c != null && c.moveToPosition(offset)) {
+                do { out.put(c.getLong(0)); } while (out.length() < limit && c.moveToNext());
+            }
+        } catch (Exception ignored) {}
+        return out.toString();
+    }
+    private int orientation(long id) {
+        try (Cursor c = getContentResolver().query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                new String[]{MediaStore.Images.Media.ORIENTATION}, MediaStore.Images.Media._ID + "=?", new String[]{String.valueOf(id)}, null)) {
+            if (c != null && c.moveToFirst()) return c.getInt(0);
+        } catch (Exception ignored) {}
+        return 0;
+    }
+    private static Bitmap rotate(Bitmap b, int deg) {
+        if (b == null || deg % 360 == 0) return b;
+        Matrix m = new Matrix(); m.postRotate(deg);
+        return Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);
+    }
+    /* Bild verkleinert laden, Drehung aus den Fotodaten wird beachtet */
+    private Bitmap loadImage(long id, int maxSide) throws Exception {
+        Uri uri = android.content.ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id);
+        if (Build.VERSION.SDK_INT >= 28) {
+            android.graphics.ImageDecoder.Source src = android.graphics.ImageDecoder.createSource(getContentResolver(), uri);
+            return android.graphics.ImageDecoder.decodeBitmap(src, (dec, info, s) -> {
+                int w = info.getSize().getWidth(), h = info.getSize().getHeight(), m = Math.max(w, h);
+                if (m > maxSide) dec.setTargetSize(Math.max(1, w * maxSide / m), Math.max(1, h * maxSide / m));
+                dec.setAllocator(android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE);
+            });
+        }
+        BitmapFactory.Options o = new BitmapFactory.Options(); o.inJustDecodeBounds = true;
+        try (InputStream in = getContentResolver().openInputStream(uri)) { BitmapFactory.decodeStream(in, null, o); }
+        int sample = 1, m = Math.max(o.outWidth, o.outHeight);
+        while (m / (sample * 2) >= maxSide) sample *= 2;
+        BitmapFactory.Options o2 = new BitmapFactory.Options(); o2.inSampleSize = sample;
+        Bitmap b;
+        try (InputStream in = getContentResolver().openInputStream(uri)) { b = BitmapFactory.decodeStream(in, null, o2); }
+        return rotate(b, orientation(id));
+    }
+    private WebResourceResponse mediaResponse(String path) {
+        try {
+            boolean thumb = path.startsWith("/media/t/");
+            long id = Long.parseLong(path.substring(9));
+            if (mediaState().equals("none") || mediaState().equals("blocked")) return null;
+            Bitmap b = null;
+            if (thumb && Build.VERSION.SDK_INT >= 29) {
+                try { b = getContentResolver().loadThumbnail(android.content.ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id), new android.util.Size(300, 300), null); } catch (Exception ignored) {}
+            }
+            if (b == null) b = loadImage(id, thumb ? 300 : 1600);
+            if (b == null) return null;
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            b.compress(Bitmap.CompressFormat.JPEG, thumb ? 80 : 92, bo);
+            b.recycle();
+            HashMap<String, String> h = new HashMap<>();
+            h.put("Cache-Control", thumb ? "max-age=86400" : "no-store");
+            return new WebResourceResponse("image/jpeg", null, 200, "OK", h, new ByteArrayInputStream(bo.toByteArray()));
+        } catch (Exception e) { return null; }
+    }
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -215,6 +303,7 @@ public class MainActivity extends Activity {
                 if (HOST.equals(u.getHost())) {
                     String path = u.getPath();
                     if (path == null || path.equals("/")) path = "/index.html";
+                    if (path.matches("/media/[tf]/\\d+")) return mediaResponse(path);
                     try {
                         InputStream in = getAssets().open(path.substring(1));
                         String mime = path.endsWith(".html") ? "text/html" : path.endsWith(".png") ? "image/png" : "application/octet-stream";
@@ -246,6 +335,11 @@ public class MainActivity extends Activity {
                 });
             }
             @Override
+            public android.graphics.Bitmap getDefaultVideoPoster() {
+                // Kein grauer Play-Knopf, bevor das Kamerabild läuft
+                return android.graphics.Bitmap.createBitmap(1, 1, android.graphics.Bitmap.Config.ARGB_8888);
+            }
+            @Override
             public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
                 fileCb = cb;
@@ -271,6 +365,7 @@ public class MainActivity extends Activity {
             else pendingPerm.deny();
             pendingPerm = null;
         }
+        if (code == REQ_MEDIA) notifyJs("wesmalMedia", mediaState());
     }
 
     @Override
@@ -325,6 +420,21 @@ public class MainActivity extends Activity {
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             runOnUiThread(() -> { try { startActivity(i); } catch (Exception ignored) {} });
             return true;
+        }
+        @JavascriptInterface
+        public String mediaState() { return MainActivity.this.mediaState(); }
+        @JavascriptInterface
+        public String recent(int offset, int limit) { return recentImages(Math.max(0, offset), Math.min(Math.max(1, limit), 200)); }
+        @JavascriptInterface
+        public void askMedia() {
+            runOnUiThread(() -> {
+                if (MainActivity.this.mediaState().equals("blocked")) {
+                    try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (Exception ignored) {}
+                    return;
+                }
+                getPreferences(MODE_PRIVATE).edit().putBoolean("mediaAsked", true).apply();
+                requestPermissions(mediaPerms(), REQ_MEDIA);
+            });
         }
         @JavascriptInterface
         public void open(String url) {
