@@ -1,5 +1,2 @@
 Neu:
-• Kopierter Text ist jetzt für die KI-Texteingabe von Yazio gemacht, mit dem Namen des Gerichts vorne
-  Mahlzeit: „Steak mit gekochten Eiern: 200 g Rinderhüftsteak gebraten, 120 g Eier gekocht, 10 g Butter“
-  Nährwerttabelle: Produktname, Menge und die echten Werte pro 100 g
-• Das alte ausführliche Format ist in den Einstellungen weiter wählbar
+• „Kopieren & Yazio öffnen“ hinterlässt nichts mehr in der Zwischenablage: Der Text ist als vertraulich markiert (keine Vorschau, die meisten Tastaturen speichern ihn nicht im Verlauf) und wird gelöscht, sobald du zu wesmal zurückkommst, spätestens nach 2 Minuten

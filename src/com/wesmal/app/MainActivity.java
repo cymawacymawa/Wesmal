@@ -66,7 +66,47 @@ public class MainActivity extends Activity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) hideBars();
+        if (hasFocus) {
+            hideBars();
+            if (tempClip != null && leftApp) clearTempClip(true);
+        }
+    }
+
+    /* Zwischenablage nur kurz: vertraulich markiert, wird beim Zurückkommen oder nach 2 Minuten geleert */
+    private String tempClip = null;
+    private boolean leftApp = false;
+    private final android.os.Handler clipHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable clipTimeout = () -> clearTempClip(false);
+
+    private void copyTemp(String text) {
+        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        ClipData clip = ClipData.newPlainText("wesmal", text);
+        android.os.PersistableBundle extras = new android.os.PersistableBundle();
+        extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
+        clip.getDescription().setExtras(extras);
+        cm.setPrimaryClip(clip);
+        tempClip = text; leftApp = false;
+        clipHandler.removeCallbacks(clipTimeout);
+        clipHandler.postDelayed(clipTimeout, 120000);
+    }
+
+    private void clearTempClip(boolean checkFirst) {
+        String mine = tempClip;
+        tempClip = null; leftApp = false;
+        clipHandler.removeCallbacks(clipTimeout);
+        if (mine == null) return;
+        try {
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (checkFirst) {
+                // Nur leeren, wenn noch unser Text drinsteht (nicht etwas, das du selbst kopiert hast)
+                ClipData c = cm.getPrimaryClip();
+                if (c == null || c.getItemCount() == 0) return;
+                CharSequence t = c.getItemAt(0).getText();
+                if (t == null || !mine.contentEquals(t)) return;
+            }
+            if (Build.VERSION.SDK_INT >= 28) cm.clearPrimaryClip();
+            else cm.setPrimaryClip(ClipData.newPlainText("", ""));
+        } catch (Exception ignored) {}
     }
 
     static void notifyJs(String fn, String arg) {
@@ -244,7 +284,7 @@ public class MainActivity extends Activity {
     }
 
     @Override
-    protected void onPause() { super.onPause(); web.evaluateJavascript("window.wesmalPause&&wesmalPause()", null); }
+    protected void onPause() { super.onPause(); if (tempClip != null) leftApp = true; web.evaluateJavascript("window.wesmalPause&&wesmalPause()", null); }
 
     @Override
     protected void onResume() { super.onResume(); web.evaluateJavascript("window.wesmalResume&&wesmalResume()", null); }
@@ -258,6 +298,8 @@ public class MainActivity extends Activity {
     }
 
     class Bridge {
+        @JavascriptInterface
+        public void copyTemp(String text) { runOnUiThread(() -> copyTemp(text)); }
         @JavascriptInterface
         public void copy(String text) {
             runOnUiThread(() -> {

@@ -661,7 +661,8 @@ const fullText = () => {
   return `${res.dish}\n${on.map(i=>{const v=val(i);return `• ${i.name} (${r0(i.g)} g): ${r0(v.kcal)} kcal, E ${de(v.p)} g, K ${de(v.c)} g, F ${de(v.f)} g`}).join('\n')}\n\nGesamt: ${total}`;
 };
 $('copyAll').onclick = () => {
-  copy(fullText(),'Kopiert, Yazio öffnet …');
+  const txt = fullText(); buzz();
+  if (A?.copyTemp) { A.copyTemp(txt); toast('Kopiert, Yazio öffnet …'); } else copy(txt,'Kopiert, Yazio öffnet …');
   setTimeout(() => { let ok=false; try { ok = A?.openYazio?.(); } catch {} if (!ok) toast(A ? 'Kopiert. Yazio ist nicht installiert.' : 'Kopiert', !!A); }, 450);
 };
 $('res').addEventListener('click',e=>{
