@@ -119,6 +119,7 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
 .btn svg{width:22px;height:22px}
 
 /* full-screen page */
+.veil{z-index:11}.sheet:not(.full){z-index:12}
 .sheet.full{top:0;max-height:none;border-radius:0;background:var(--bg);transform:translateX(100%);box-shadow:none;transition:transform .38s cubic-bezier(.2,1,.3,1)}
 .sheet.full.show{transform:none}
 .phead{display:flex;align-items:center;gap:6px;padding:calc(10px + var(--st,0px)) 12px 6px;flex:none}
@@ -141,6 +142,30 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
 .chip{height:40px;padding:0 14px;border-radius:99px;background:var(--s2);font-weight:600;font-size:14px}
 .chip[aria-pressed=true]{background:var(--lime);color:#111}
 
+/* camera gestures */
+.cam{touch-action:none}
+.cam video{transform-origin:center;transition:transform .08s linear}
+.ring{position:absolute;width:74px;height:74px;margin:-37px 0 0 -37px;border:2.5px solid var(--lime);border-radius:50%;pointer-events:none;z-index:4;opacity:0}
+.ring.go{animation:ring .9s ease-out forwards}
+@keyframes ring{0%{transform:scale(1.5);opacity:0}25%{transform:scale(1);opacity:1}75%{opacity:1}100%{opacity:0}}
+.zoom{position:absolute;left:50%;bottom:220px;transform:translateX(-50%);z-index:4;background:rgba(0,0,0,.6);backdrop-filter:blur(10px);font-weight:800;font-size:15px;padding:7px 14px;border-radius:99px;opacity:0;transition:opacity .25s;pointer-events:none}
+.zoom.show{opacity:1}
+.topr{display:flex;gap:10px}
+/* history */
+.hlist{display:grid;gap:8px;margin-top:14px}
+.hrow{display:grid;grid-template-columns:56px minmax(0,1fr) auto auto;gap:12px;align-items:center;background:var(--s2);border-radius:18px;padding:8px 8px 8px 8px;text-align:left;width:100%}
+.hrow img,.hrow .ph{width:56px;height:56px;border-radius:14px;object-fit:cover;background:var(--s3);display:grid;place-items:center;color:var(--mute);font-weight:800;font-size:13px}
+.hrow .t{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hrow .d{font-size:12.5px;color:var(--mute);margin-top:2px}
+.hrow .k{font-weight:900;font-size:18px;letter-spacing:-.02em;text-align:right;color:var(--kcal)}
+.hrow .k small{display:block;font-size:11px;font-weight:600;color:var(--mute);letter-spacing:0}
+.star{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--mute)}
+.star svg{width:22px;height:22px}
+.star[hidden],.fix[hidden]{display:none}.star.on{color:var(--c)}.star.on svg{fill:currentColor}
+.hempty{color:var(--mute);text-align:center;padding:40px 20px;font-size:15px}
+.hday{font-size:13px;font-weight:700;color:var(--mute);margin:16px 4px 2px}
+.head .star{margin-top:-6px;flex:none}
+.headr{display:flex;align-items:flex-start;gap:4px;flex:none}
 /* updates */
 .ver{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:26px;padding-top:18px;border-top:1px solid var(--s2)}
 .ver b{font-weight:800}.ver span{color:var(--mute);font-size:14px}
@@ -169,8 +194,11 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
   <div class="shade"></div>
   <div class="top">
     <div class="logo">wesmal<i>.</i></div>
-    <button class="iconbtn" id="gear" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <div class="topr"><button class="iconbtn" id="histBtn" aria-label="Verlauf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button>
+    <button class="iconbtn" id="gear" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   </div>
+  <div class="ring" id="ring"></div>
+  <div class="zoom" id="zoomLbl"></div>
   <div class="finder"><b></b><b></b><b></b><b></b><div class="scan"></div></div>
   <div class="status"><span id="status"></span></div>
   <div class="bottom">
@@ -188,18 +216,29 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
   <div class="sheet" id="res" role="dialog" aria-label="Ergebnis">
     <div class="grab"></div>
     <div class="sc">
-      <div class="head"><div class="dish" id="dish"></div><div class="conf" id="conf"></div></div>
+      <div class="head"><div class="dish" id="dish"></div><div class="headr"><div class="conf" id="conf"></div><button class="star" id="favBtn" aria-label="Als Favorit merken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg></button></div></div>
       <div class="hero" id="hero" data-copy="kcal"><div><div class="big" id="kcal">0</div><div class="lbl">Kalorien</div></div><div class="cp">Tippen = kopieren</div></div>
       <div class="macros" id="macros"></div>
       <div class="hint">Tippe auf einen Wert, um nur diese Zahl zu kopieren</div>
       <h3>Zutaten · Menge anpassen</h3>
       <div class="items" id="items"></div>
-      <div class="fix"><input id="fix" placeholder="Korrektur, z. B. „2 Eier, ohne Soße“" enterkeyhint="send"><button id="fixGo" aria-label="Neu berechnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+      <div class="fix" id="fixRow"><input id="fix" placeholder="Korrektur, z. B. „2 Eier, ohne Soße“" enterkeyhint="send"><button id="fixGo" aria-label="Neu berechnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
       <div class="note" id="note"></div>
     </div>
     <div class="foot">
       <button class="btn alt" id="again" aria-label="Neuer Scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></button>
       <button class="btn main" id="copyAll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>Kopieren &amp; Yazio öffnen</button>
+    </div>
+  </div>
+
+  <div class="sheet set full" id="hist" role="dialog" aria-label="Verlauf">
+    <div class="phead"><button class="iconbtn" id="histBack" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><b>Verlauf</b></div>
+    <div class="sc">
+      <div class="row2" id="hfilt" style="margin-top:4px">
+        <button class="chip" data-h="all" aria-pressed="true">Alle</button>
+        <button class="chip" data-h="fav" aria-pressed="false">★ Favoriten</button>
+      </div>
+      <div class="hlist" id="hlist"></div>
     </div>
   </div>
 
@@ -300,11 +339,14 @@ const startCam = async () => {
     $('nocam').classList.remove('show');
     const caps = track.getCapabilities?.() || {};
     $('torch').style.visibility = caps.torch ? 'visible' : 'hidden';
+    zcap = caps.zoom && caps.zoom.max > caps.zoom.min ? caps.zoom : null;
+    zoom = zcap ? (track.getSettings?.().zoom || zcap.min) : 1;
+    focusCaps = caps; setDigital(1);
   } catch (e) { camBusy=false; $('nocam').classList.add('show'); $('torch').style.visibility='hidden'; }
 };
-const stopCam = () => { camWant=false; stream?.getTracks().forEach(t=>t.stop()); stream=null; track=null; torchOn=false; $('torch').classList.remove('on'); };
+const stopCam = () => { camWant=false; setDigital(1); zoom=1; stream?.getTracks().forEach(t=>t.stop()); stream=null; track=null; torchOn=false; $('torch').classList.remove('on'); };
 let paused=false;
-const syncCam = () => { const want = !paused && open!=='set' && !$('cam').classList.contains('frozen'); if (want) startCam(); else stopCam(); };
+const syncCam = () => { const want = !paused && !['set','hist'].includes(open) && base!=='hist' && !$('cam').classList.contains('frozen'); if (want) startCam(); else stopCam(); };
 window.wesmalPause = () => { paused=true; stopCam(); };
 window.wesmalResume = () => { paused=false; syncCam(); warm(); };
 
@@ -312,6 +354,54 @@ $('torch').onclick = async () => {
   if (!track) return; torchOn=!torchOn; buzz();
   try { await track.applyConstraints({advanced:[{torch:torchOn}]}); $('torch').classList.toggle('on',torchOn); } catch { torchOn=false; }
 };
+
+/* Antippen = scharfstellen, zwei Finger = zoomen */
+let zcap=null, zoom=1, dzoom=1, focusCaps={}, zT, focusT;
+const setDigital = z => { dzoom=z; $('vid').style.transform = z>1 ? `scale(${z})` : ''; };
+const showZoom = z => { $('zoomLbl').textContent = z.toFixed(1).replace('.',',')+'×'; $('zoomLbl').classList.add('show'); clearTimeout(zT); zT=setTimeout(()=>$('zoomLbl').classList.remove('show'),900); };
+let zPend=null, zBusy=false;
+const applyZoom = async z => {
+  if (zcap) {
+    z = Math.min(zcap.max, Math.max(zcap.min, z)); zoom = z; showZoom(z);
+    zPend = z; if (zBusy) return; zBusy = true;
+    while (zPend!==null) { const v=zPend; zPend=null; try { await track.applyConstraints({advanced:[{zoom:v}]}); } catch { zcap=null; } }
+    zBusy = false;
+  } else { z = Math.min(4, Math.max(1, z)); setDigital(z); zoom = z; showZoom(z); }
+};
+const focusAt = (cx, cy) => {
+  const r=$('ring'); r.style.left=cx+'px'; r.style.top=cy+'px'; r.classList.remove('go'); void r.offsetWidth; r.classList.add('go'); buzz();
+  if (!track) return;
+  const v=$('vid'), W=v.clientWidth, H=v.clientHeight, vw=v.videoWidth||W, vh=v.videoHeight||H;
+  const sc=Math.max(W/vw,H/vh)*dzoom, ox=(W-vw*sc)/2, oy=(H-vh*sc)/2;
+  const x=Math.min(1,Math.max(0,(cx-ox)/(vw*sc))), y=Math.min(1,Math.max(0,(cy-oy)/(vh*sc)));
+  const fm=focusCaps.focusMode||[], em=focusCaps.exposureMode||[];
+  const c={pointsOfInterest:[{x,y}]};
+  if (fm.includes('single-shot')) c.focusMode='single-shot'; else if (fm.includes('continuous')) c.focusMode='continuous';
+  if (em.includes('single-shot')) c.exposureMode='single-shot';
+  track.applyConstraints({advanced:[c]}).catch(()=>track.applyConstraints({advanced:[{pointsOfInterest:[{x,y}]}]}).catch(()=>{}));
+  clearTimeout(focusT);
+  if (fm.includes('continuous')) focusT=setTimeout(()=>{ track?.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{}); },5000);
+};
+{
+  const cam=$('cam'); let d0=0, z0=1, tap=null;
+  const dist = t => Math.hypot(t[0].clientX-t[1].clientX, t[0].clientY-t[1].clientY);
+  const live = () => stream && !$('cam').classList.contains('frozen') && !busy;
+  cam.addEventListener('touchstart', e => {
+    if (!live()) return;
+    if (e.touches.length===2) { d0=dist(e.touches); z0=zoom; tap=null; }
+    else if (e.touches.length===1) tap={x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now()};
+  }, {passive:true});
+  cam.addEventListener('touchmove', e => {
+    if (e.touches.length===2 && d0) { applyZoom(z0*dist(e.touches)/d0); tap=null; }
+    else if (tap && Math.hypot(e.touches[0].clientX-tap.x, e.touches[0].clientY-tap.y)>12) tap=null;
+  }, {passive:true});
+  cam.addEventListener('touchend', e => {
+    if (e.touches.length<2) d0=0;
+    if (tap && e.touches.length===0 && Date.now()-tap.t<350 && live()) focusAt(tap.x, tap.y);
+    tap=null;
+  });
+  cam.addEventListener('click', e => { if (!('ontouchstart' in window) && live()) focusAt(e.clientX, e.clientY); });
+}
 
 const toJpeg = (src,w,h) => { const s=Math.min(1,(mode==='label'?1100:800)/Math.max(w,h)); const c=document.createElement('canvas'); c.width=Math.round(w*s); c.height=Math.round(h*s); c.getContext('2d').drawImage(src,0,0,c.width,c.height); return c.toDataURL('image/jpeg',.82); };
 
@@ -321,7 +411,11 @@ $('shoot').onclick = () => {
   const v=$('vid');
   if (!stream || !v.videoWidth) { $('file').click(); return; }
   buzz();
-  img = toJpeg(v,v.videoWidth,v.videoHeight);
+  if (dzoom>1) {
+    const vw=v.videoWidth, vh=v.videoHeight, cw=vw/dzoom, ch=vh/dzoom, c=document.createElement('canvas');
+    c.width=Math.round(cw); c.height=Math.round(ch); c.getContext('2d').drawImage(v,(vw-cw)/2,(vh-ch)/2,cw,ch,0,0,c.width,c.height);
+    img = toJpeg(c,c.width,c.height);
+  } else img = toJpeg(v,v.videoWidth,v.videoHeight);
   freeze(img); analyze();
 };
 $('gal').onclick = () => { if(!busy){ if(!key()){openSheet('set');return;} $('file').click(); } };
@@ -452,6 +546,53 @@ const clean = v => ({
 });
 const raw = () => ({gericht:res.dish,items:res.items.filter(i=>i.on).map(i=>{const v=val(i);return{name:i.name,gramm:r0(i.g),kcal:r0(v.kcal),eiweiss:r1(v.p),kohlenhydrate:r1(v.c),fett:r1(v.f)}})});
 
+/* ---------- Verlauf & Favoriten ---------- */
+let hist=[], curId=null, hFilt='all', saveT;
+try { hist = JSON.parse(store.get('hist','[]')) || []; } catch { hist=[]; }
+const saveHist = () => {
+  const favs = hist.filter(h=>h.fav), rest = hist.filter(h=>!h.fav).slice(0,60);
+  hist = [...favs, ...rest].sort((a,b)=>b.at-a.at);
+  try { localStorage.setItem('hist', JSON.stringify(hist)); }
+  catch { hist = hist.filter(h=>h.fav).concat(hist.filter(h=>!h.fav).slice(0,20)); store.set('hist', JSON.stringify(hist)); }
+};
+const thumbOf = src => new Promise(ok => { if(!src) return ok(''); const im=new Image(); im.onload=()=>{ const S=112, c=document.createElement('canvas'); c.width=c.height=S; const s=Math.max(S/im.width,S/im.height); c.getContext('2d').drawImage(im,(S-im.width*s)/2,(S-im.height*s)/2,im.width*s,im.height*s); ok(c.toDataURL('image/jpeg',.7)); }; im.onerror=()=>ok(''); im.src=src; });
+const snap = () => { const t=tot(); return {gericht:res.dish,sicherheit:res.conf,hinweis:res.note,items:raw().items,kcal:r0(t.kcal)}; };
+const recordNew = async () => {
+  const h = {id:'h'+Date.now().toString(36)+Math.random().toString(36).slice(2,5), at:Date.now(), mode, fav:false, thumb:'', data:snap()};
+  hist.unshift(h); curId = h.id; saveHist(); setFav();
+  h.thumb = await thumbOf(img); saveHist();
+};
+const recordEdit = () => { clearTimeout(saveT); saveT = setTimeout(()=>{ const h=hist.find(x=>x.id===curId); if(h&&res){ h.data=snap(); saveHist(); } }, 500); };
+const setFav = () => { const h=hist.find(x=>x.id===curId); $('favBtn').classList.toggle('on', !!h?.fav); $('favBtn').hidden=!h; };
+$('favBtn').onclick = () => { const h=hist.find(x=>x.id===curId); if(!h) return; h.fav=!h.fav; saveHist(); setFav(); buzz(); toast(h.fav?'Als Favorit gemerkt':'Aus Favoriten entfernt'); };
+
+const dayName = ts => { const d=new Date(ts), n=new Date(); const k=x=>x.getFullYear()+'-'+x.getMonth()+'-'+x.getDate(); const y=new Date(n); y.setDate(n.getDate()-1);
+  return k(d)===k(n) ? 'Heute' : k(d)===k(y) ? 'Gestern' : d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}); };
+const drawHist = () => {
+  $('hfilt').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.h===hFilt));
+  const list = hFilt==='fav' ? hist.filter(h=>h.fav) : hist;
+  if (!list.length) { $('hlist').innerHTML = `<div class="hempty">${hFilt==='fav' ? 'Noch keine Favoriten. Tippe im Ergebnis auf den Stern ★, um eine Mahlzeit zu merken.' : 'Noch nichts gescannt. Deine Scans erscheinen hier automatisch.'}</div>`; return; }
+  let day='', html='';
+  for (const h of list) {
+    const dn = hFilt==='fav' ? '' : dayName(h.at);
+    if (dn && dn!==day) { day=dn; html += `<div class="hday">${esc(dn)}</div>`; }
+    const t = new Date(h.at).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+    const pic = h.thumb && /^data:image\/jpeg;base64,/.test(h.thumb) ? `<img src="${h.thumb}" alt="">` : `<div class="ph">${h.mode==='label'?'100 g':'—'}</div>`;
+    html += `<div class="hrow" data-id="${esc(h.id)}" role="button" tabindex="0">${pic}<div><div class="t">${esc(h.data?.gericht||'Mahlzeit')}</div><div class="d">${esc(hFilt==='fav'?dayName(h.at)+', '+t:t)} · ${(h.data?.items||[]).length} Zutat${(h.data?.items||[]).length===1?'':'en'}</div></div><div class="k">${esc(r0(h.data?.kcal))}<small>kcal</small></div><button class="star${h.fav?' on':''}" data-star="${esc(h.id)}" aria-label="Favorit">${'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>'}</button></div>`;
+  }
+  $('hlist').innerHTML = html;
+};
+$('hfilt').onclick = e => { const f=e.target.closest('[data-h]')?.dataset.h; if(!f) return; hFilt=f; buzz(); drawHist(); };
+$('hlist').addEventListener('click', e => {
+  const st = e.target.closest('[data-star]');
+  if (st) { const h=hist.find(x=>x.id===st.dataset.star); if(h){ h.fav=!h.fav; saveHist(); buzz(); drawHist(); } return; }
+  const row = e.target.closest('[data-id]'); if (!row) return;
+  const h = hist.find(x=>x.id===row.dataset.id); if (!h) return;
+  buzz(); img=null; res=clean(h.data); curId=h.id; render(false); setFav(); openSheet('res');
+});
+$('histBtn').onclick = () => { buzz(); drawHist(); openSheet('hist'); };
+$('histBack').onclick = () => window.wesmalBack();
+
 const analyze = async (fix) => {
   busy=true; $('app').classList.add('busy'); buzz();
   status(fix ? 'Wird korrigiert …' : (mode==='meal'?'Erkenne Essen …':'Lese Nährwerte …'));
@@ -459,7 +600,7 @@ const analyze = async (fix) => {
     const v = await callGemini(prompt(fix, fix?raw():null));
     const c = clean(v);
     if (!c.items.length) { status(''); toast(c.note || 'Kein Essen erkannt',1); closeSheet(); unfreeze(); }
-    else { res=c; status(''); render(true); openSheet('res'); buzz(); }
+    else { const keep = fix && curId && hist.some(h=>h.id===curId); if (!keep) curId=null; res=c; status(''); render(true); if (keep) setFav(); else recordNew(); openSheet('res'); buzz(); }
   } catch (e) {
     status('');
     const msg = e.status===429 ? 'Tageslimit erreicht, später nochmal' : e.status>=500 ? 'Gemini ist gerade überlastet, gleich nochmal versuchen' : (e.status===400||e.status===403) && /key|API_KEY|permission/i.test(e.message) ? 'API-Key ungültig' : (e instanceof TypeError ? 'Keine Internetverbindung' : e.message.slice(0,60));
@@ -481,12 +622,14 @@ const update = (anim) => {
   if (anim) countTo(t.kcal); else { shown=t.kcal; $('kcal').textContent=r0(t.kcal).toLocaleString('de-DE'); }
   const kc = t.p*4+t.c*4+t.f*9 || 1;
   $('macros').innerHTML = MAC.map(([k,n])=>`<button class="mac ${k}" data-copy="${k}"><div class="v">${esc(de(t[k]))}<small>g</small></div><div class="n">${n}</div><div class="bar"><i style="width:${Math.round((k==='f'?t[k]*9:t[k]*4)/kc*100)}%"></i></div></button>`).join('');
+  if (curId) recordEdit();
   res.items.forEach((i,n)=>{const el=document.querySelector(`[data-mm="${n}"]`); if(el){const v=val(i); el.innerHTML=`<b>${r0(v.kcal)} kcal</b> · E ${esc(de(v.p))} · K ${esc(de(v.c))} · F ${esc(de(v.f))}`;}});
 };
 const render = (anim) => {
   $('dish').textContent=res.dish;
   $('conf').textContent=res.conf?('Sicherheit '+res.conf):''; $('conf').className='conf '+res.conf; $('conf').style.display=res.conf?'':'none';
   $('note').textContent=res.note;
+  $('fixRow').hidden = !img;
   $('items').innerHTML=res.items.map((i,n)=>`<div class="it${i.on?'':' gone'}" data-n="${n}"><div><div class="nm">${esc(i.name)}</div><div class="mm" data-mm="${n}"></div></div><div class="step"><button data-d="-1" aria-label="weniger">−</button><input type="number" inputmode="numeric" value="${r0(i.g)}" data-g="${n}" aria-label="Gramm"><em>g</em><button data-d="1" aria-label="mehr">+</button></div></div>`).join('');
   update(anim);
 };
@@ -519,19 +662,31 @@ $('res').addEventListener('click',e=>{
 const sendFix = () => { const t=$('fix').value.trim(); if(!t||busy||!img) return; $('fix').value=''; $('fix').blur(); closeSheet(); analyze(t); };
 $('fixGo').onclick = sendFix;
 $('fix').addEventListener('keydown',e=>{ if(e.key==='Enter') sendFix(); });
-$('again').onclick = () => { closeSheet(); res=null; unfreeze(); };
+$('again').onclick = () => { closeAll(); res=null; curId=null; unfreeze(); };
 
 /* ---------- sheets ---------- */
-let open=null;
-const openSheet = id => { if(open&&open!==id) $(open).classList.remove('show'); open=id; $(id).classList.add('show'); $('veil').classList.toggle('show',id!=='set'); if(id==='set') { fillSet(); $('setBack').hidden=!key(); } syncCam(); };
-const closeSheet = () => { if(!open) return; $(open).classList.remove('show'); $('veil').classList.remove('show'); open=null; syncCam(); };
+let open=null, base=null;
+const FULL = ['set','hist'];
+const openSheet = id => {
+  if (open && open!==id) {
+    if (id==='res' && open==='hist') base='hist';
+    else { $(open).classList.remove('show'); if (base && base!==id) $(base).classList.remove('show'); base=null; }
+  }
+  open=id; $(id).classList.add('show'); $('veil').classList.toggle('show',!FULL.includes(id));
+  if(id==='set') { fillSet(); $('setBack').hidden=!key(); }
+  syncCam();
+};
+const closeSheet = () => { if(!open) return; $(open).classList.remove('show'); $('veil').classList.remove('show'); open = base; base=null; if (open==='hist') drawHist(); syncCam(); };
+const closeAll = () => { if (open) $(open).classList.remove('show'); if (base) $(base).classList.remove('show'); open=base=null; $('veil').classList.remove('show'); syncCam(); };
 $('veil').onclick = () => { if(open==='set'&&!key()) return; closeSheet(); };
 $('setBack').onclick = () => window.wesmalBack();
 $('gear').onclick = () => openSheet('set');
 window.wesmalBack = () => {
   if (open==='set' && key()) { closeSheet(); if(res&&img) openSheet('res'); return true; }
   if (open==='upd') { closeSheet(); if(res&&img) openSheet('res'); return true; }
-  if (open==='res') { closeSheet(); res=null; unfreeze(); return true; }
+  if (open==='res' && base==='hist') { closeSheet(); res=null; curId=null; return true; }
+  if (open==='res') { closeSheet(); res=null; curId=null; unfreeze(); return true; }
+  if (open==='hist') { closeSheet(); return true; }
   if ($('cam').classList.contains('frozen') && !busy) { unfreeze(); return true; }
   return false;
 };

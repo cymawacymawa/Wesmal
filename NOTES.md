@@ -1,5 +1,5 @@
 Neu:
-• Noch schneller: Ein schnelles Lite-Modell läuft mit. Ist das genauere Modell nicht gleich hinterher, kommt die schnelle Antwort
-• Verbindung zu Google wird schon beim Öffnen aufgebaut
-• Mahlzeit-Fotos werden kleiner verschickt (Nährwerttabellen bleiben scharf)
-• Neuer Turbo-Modus in den Einstellungen: nimmt immer sofort die erste Antwort
+• Verlauf: Alle Scans werden automatisch gespeichert (Uhr-Symbol oben). Antippen öffnet das Ergebnis, du kannst nochmal kopieren
+• Favoriten: Stern ★ im Ergebnis oder im Verlauf. Favoriten werden nie gelöscht
+• Antippen im Kamerabild stellt scharf
+• Mit zwei Fingern zoomen
