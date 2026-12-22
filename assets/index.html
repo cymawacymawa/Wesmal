@@ -329,6 +329,12 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
         <button class="chip" data-s="turbo" aria-pressed="false">Turbo</button>
       </div>
       <p class="small" id="spdTxt"></p>
+      <h3>Kamera</h3>
+      <div class="row2" id="fps">
+        <button class="chip" data-fps="30" aria-pressed="true">30 fps</button>
+        <button class="chip" data-fps="60" aria-pressed="false">60 fps</button>
+      </div>
+      <p class="small" id="fpsTxt"></p>
       <h3>Unschärfe-Warnung</h3>
       <div class="row2" id="blur">
         <button class="chip" data-b="on" aria-pressed="true">An</button>
@@ -389,7 +395,7 @@ const de = n => r1(n).toLocaleString('de-DE');
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const buzz = () => { try { A ? A.haptic() : navigator.vibrate?.(12); } catch {} };
 
-let mode='meal', stream=null, track=null, torchOn=false, img=null, res=null, busy=false, fmt=store.get('fmt2','yazio'), spd=store.get('spd','bal'), blurOn=store.get('blur','on')!=='off';
+let mode='meal', stream=null, track=null, torchOn=false, img=null, res=null, busy=false, fmt=store.get('fmt2','yazio'), spd=store.get('spd','bal'), blurOn=store.get('blur','on')!=='off', fps=+store.get('fps','30')||30, gotFps=0;
 
 /* ---------- toast & status ---------- */
 let tt;
@@ -419,7 +425,7 @@ const startCam = async () => {
   if (stream || camBusy) return;
   camBusy=true;
   try {
-    const st = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30}},audio:false});
+    const st = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:fps===60?{ideal:60}:{ideal:30,max:30}},audio:false});
     camBusy=false;
     if (!camWant) { st.getTracks().forEach(t=>t.stop()); return; }
     stream = st;
@@ -430,6 +436,7 @@ const startCam = async () => {
     zcap = caps.zoom && caps.zoom.max > caps.zoom.min ? caps.zoom : null;
     zoom = zcap ? (track.getSettings?.().zoom || zcap.min) : 1;
     focusCaps = caps; setDigital(1);
+    gotFps = Math.round(track.getSettings?.().frameRate || 0);
   } catch (e) { camBusy=false; $('nocam').classList.add('show'); $('torch').style.visibility='hidden'; }
 };
 $('vid').addEventListener('playing', () => $('vid').classList.add('on'));
@@ -493,7 +500,8 @@ const focusAt = (cx, cy) => {
 }
 
 /* Bild in Sendegröße (so sieht es auch Gemini) */
-const sendCanvas = (src,w,h) => { const s=Math.min(1,(mode==='label'?1100:800)/Math.max(w,h)); const c=document.createElement('canvas'); c.width=Math.max(1,Math.round(w*s)); c.height=Math.max(1,Math.round(h*s)); c.getContext('2d',{willReadFrequently:true}).drawImage(src,0,0,c.width,c.height); return c; };
+const jpgQ = () => mode==='label' ? .82 : .78;
+const sendCanvas = (src,w,h) => { const s=Math.min(1,(mode==='label'?1100:768)/Math.max(w,h)); const c=document.createElement('canvas'); c.width=Math.max(1,Math.round(w*s)); c.height=Math.max(1,Math.round(h*s)); c.getContext('2d',{willReadFrequently:true}).drawImage(src,0,0,c.width,c.height); return c; };
 /* Schärfe-Check direkt auf dem Handy, auf dem Bild in Sendegröße, nur die mittleren 60 % (da liegt das Essen):
    Stärke der schärfsten Kanten, waagerecht und senkrecht getrennt (99. Perzentil der 2. Ableitung).
    Der schwächere Wert zählt, so fällt auch Verwackeln in eine Richtung auf. */
@@ -545,12 +553,13 @@ $('shoot').onclick = async () => {
   try {
     let best = grab(), bq = quality(best);
     $('frozen').src = best.toDataURL('image/jpeg',.7); $('cam').classList.add('frozen'); // sofort einfrieren, Kamera läuft für die Serie noch kurz weiter
-    for (let k=0; k<3 && stream; k++) {
+    const t0 = performance.now(), enough = (mode==='label' ? 14 : 12) * 1.6;
+    for (let k=0; k<3 && stream && !(bq && bq.sharp >= enough) && performance.now()-t0 < 170; k++) {
       await nextFrame(v);
       const c = grab(), q = quality(c);
       if (q && (!bq || q.sharp > bq.sharp)) { best = c; bq = q; }
     }
-    img = best.toDataURL('image/jpeg',.82);
+    img = best.toDataURL('image/jpeg',jpgQ());
     freeze(img); analyze(); checkPhoto(best,bq);
   } finally { shooting = false; }
 };
@@ -588,7 +597,7 @@ window.wesmalMedia = () => { if (open==='pick') drawPick(); };
 $('pAllow').onclick = () => A.askMedia();
 const sysPick = e => { e && e.preventDefault(); closeSheet(); $('file').click(); };
 $('pickSys').onclick = sysPick; $('pSys2').onclick = sysPick;
-const usePhoto = im => { const c=sendCanvas(im,im.naturalWidth,im.naturalHeight); img=c.toDataURL('image/jpeg',.82); freeze(img); analyze(); checkPhoto(c); };
+const usePhoto = im => { const c=sendCanvas(im,im.naturalWidth,im.naturalHeight); img=c.toDataURL('image/jpeg',jpgQ()); freeze(img); analyze(); checkPhoto(c); };
 const pickPhoto = (id, th) => {
   if (busy) return;
   buzz(); closeSheet();
@@ -613,10 +622,11 @@ const unfreeze = () => { $('cam').classList.remove('frozen'); img=null; syncCam(
 const key = () => store.get('gkey','').trim();
 const API = 'https://generativelanguage.googleapis.com/v1beta/';
 // Alle passenden Flash-Modelle, beste zuerst: stabile vor Preview, Lite nur als Notlösung
+let gmBusy = false;
 const getModels = async (force) => {
   try {
     const c = JSON.parse(store.get('gmodels2','null'));
-    if (!force && c && Date.now()-c.t < 864e5 && c.list.length) return c.list;
+    if (!force && c && c.list.length) { if (Date.now()-c.t > 864e5 && !gmBusy) { gmBusy=true; getModels(true).finally(()=>gmBusy=false); } return c.list; }
   } catch {}
   try {
     const r = await fetch(API+'models?pageSize=200',{headers:{'x-goog-api-key':key()}});
@@ -635,9 +645,9 @@ const getModels = async (force) => {
 const pickModel = async () => { const l=await getModels(); const last=store.get('gmodel',''); return l.includes(last)?last:l[0]; };
 const sleep = ms => new Promise(r=>setTimeout(r,ms));
 
-const SCHEMA = `Antworte NUR mit JSON:
-{"gericht":"kurzer deutscher Name","items":[{"name":"Lebensmittel","gramm":Zahl,"kcal":Zahl,"eiweiss":Zahl,"kohlenhydrate":Zahl,"fett":Zahl}],"sicherheit":"hoch"|"mittel"|"niedrig","hinweis":"ein kurzer Satz auf Deutsch"}
-Die Nährwerte jedes Eintrags gelten für genau dessen Grammzahl (nicht pro 100 g). Nur Zahlen ohne Einheit. Ist kein Essen und keine Nährwerttabelle zu sehen: "items":[] und Grund im hinweis.`;
+const SCHEMA = `Antworte NUR mit kompaktem JSON ohne Leerzeichen:
+{"gericht":"kurzer deutscher Name","items":[{"name":"Lebensmittel","g":Gramm,"kcal":Zahl,"p":Eiweiß_g,"kh":Kohlenhydrate_g,"f":Fett_g}],"sicherheit":"hoch"|"mittel"|"niedrig","hinweis":"höchstens 10 Wörter auf Deutsch"}
+Die Nährwerte jedes Eintrags gelten für genau dessen Grammzahl (nicht pro 100 g). Nur Zahlen ohne Einheit, ganze Zahlen genügen. Ist kein Essen und keine Nährwerttabelle zu sehen: "items":[] und Grund im hinweis.`;
 const prompt = (fix,prev,md=mode) => {
   let s = md==='meal'
     ? 'Du bist Ernährungsexperte. Erkenne auf dem Foto jede Komponente der Mahlzeit einzeln (z. B. Reis, Hähnchen, Soße, Öl), schätze eine realistische Portion in Gramm und die Nährwerte dafür. Nutze Teller, Besteck oder Hände als Größenhinweis. Denk an verstecktes Fett wie Bratöl, Butter oder Dressing. gericht = beschreibender Name des ganzen Gerichts (z. B. „Steak mit gekochten Eiern“). name jeder Zutat kurz mit Zubereitungsart und ohne Kommas (z. B. „Rinderhüftsteak gebraten“, „Eier gekocht“).'
@@ -727,7 +737,7 @@ const warm = () => { if (!key() || Date.now()-warmAt < 25000) return; warmAt = D
 
 const clean = v => ({
   dish:String(v?.gericht||'Mahlzeit').slice(0,70), conf:String(v?.sicherheit||'').toLowerCase(), note:String(v?.hinweis||'').slice(0,300),
-  items:(Array.isArray(v?.items)?v.items:[]).map(i=>{const g=Math.max(0,+i.gramm||0);const b={g:g||1,kcal:Math.max(0,+i.kcal||0),p:Math.max(0,+i.eiweiss||0),c:Math.max(0,+i.kohlenhydrate||0),f:Math.max(0,+i.fett||0)};return{name:String(i.name||'Unbekannt').slice(0,60),g,b,on:true}})
+  items:(Array.isArray(v?.items)?v.items:[]).map(i=>{const n=(a,b)=>Math.max(0,+(i[a]??i[b])||0), g=n('gramm','g');const b={g:g||1,kcal:n('kcal','k'),p:n('eiweiss','p'),c:n('kohlenhydrate','kh'),f:n('fett','f')};return{name:String(i.name||'Unbekannt').slice(0,60),g,b,on:true}})
 });
 const raw = (r=res) => ({gericht:r.dish,items:r.items.filter(i=>i.on).map(i=>{const v=val(i);return{name:i.name,gramm:r0(i.g),kcal:r0(v.kcal),eiweiss:r1(v.p),kohlenhydrate:r1(v.c),fett:r1(v.f)}})});
 
@@ -942,7 +952,7 @@ const fullText = () => {
 $('copyAll').onclick = () => {
   const txt = fullText(); buzz();
   if (A?.copyTemp) { A.copyTemp(txt); toast('Kopiert, Yazio öffnet …'); } else copy(txt,'Kopiert, Yazio öffnet …');
-  setTimeout(() => { let ok=false; try { ok = A?.openYazio?.(); } catch {} if (!ok) toast(A ? 'Kopiert. Yazio ist nicht installiert.' : 'Kopiert', !!A); }, 450);
+  setTimeout(() => { let ok=false; try { ok = A?.openYazio?.(); } catch {} if (!ok) toast(A ? 'Kopiert. Yazio ist nicht installiert.' : 'Kopiert', !!A); }, 150);
 };
 $('res').addEventListener('click',e=>{
   const el=e.target.closest('[data-copy]'); if(!el) return;
@@ -995,11 +1005,15 @@ document.querySelectorAll('.sheet:not(.full)').forEach(sh=>{
 /* ---------- settings ---------- */
 const fillSet = () => { $('key').value=key(); $('keyMsg').textContent=''; $('fmt').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.f===fmt));
   $('spd').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.s===spd));
+  $('fps').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.fps===fps));
+  $('fpsTxt').textContent = (fps===60 ? 'Flüssigeres Kamerabild, braucht aber mehr Leistung und Akku. Laggt es, stell zurück auf 30.' : 'Spart Leistung und Akku, gut für schwächere Handys.')
+    + (gotFps ? ` Zuletzt lief die Kamera mit ${gotFps} fps.` : '') + (fps===60 && gotFps && gotFps<50 ? ' Dein Handy schafft im Browser-Kamerabild offenbar keine 60 fps.' : '');
   $('blur').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',(c.dataset.b==='on')===blurOn));
   $('blurTxt').textContent = blurOn ? 'Warnt, wenn ein Foto unscharf oder sehr dunkel ist. Der Scan läuft trotzdem weiter.' : 'Keine Warnung bei unscharfen Fotos. wesmal schickt trotzdem immer das schärfste Bild der Serie.';
   $('spdTxt').textContent = spd==='turbo' ? 'Nimmt immer die erste Antwort, auch vom schnellen Lite-Modell. Am schnellsten, manchmal etwas ungenauer.' : 'Wartet kurz auf das genauere Modell, nimmt sonst die schnelle Antwort.'; };
 $('aistudio').onclick = e => { e.preventDefault(); const u='https://aistudio.google.com/apikey'; A ? A.open(u) : window.open(u); };
 $('paste').onclick = async () => { try { const t=await navigator.clipboard.readText(); if(t) $('key').value=t.trim(); } catch { $('key').focus(); toast('Lange tippen → Einfügen'); } };
+$('fps').onclick = e => { const v=+e.target.dataset.fps; if(!v) return; fps=v; store.set('fps',String(v)); stopCam(); gotFps=0; fillSet(); };
 $('blur').onclick = e => { const v=e.target.dataset.b; if(!v) return; blurOn = v==='on'; store.set('blur',v); if(!blurOn) hideWarn(); fillSet(); };
 $('spd').onclick = e => { const v=e.target.dataset.s; if(!v) return; spd=v; store.set('spd',v); fillSet(); };
 $('fmt').onclick = e => { const f=e.target.dataset.f; if(!f) return; fmt=f; store.set('fmt2',f); fillSet(); };
