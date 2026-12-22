@@ -248,6 +248,11 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
 #leftBar{padding:6px 6px 6px 16px}
 #leftBar button{background:var(--s3);color:var(--ink);width:36px;padding:0;display:grid;place-items:center}
 #leftBar button svg{width:18px;height:18px}
+.quote{margin:28px 0 8px;text-align:center;color:var(--mute);font-style:italic;font-size:15px}.quote span{display:block;margin-top:4px;font-style:normal;font-weight:700;font-size:13px}
+.head .dish{flex:1;min-width:0;overflow-wrap:anywhere;hyphens:auto}
+.dish.long{font-size:20px}
+#conf{display:inline-block;margin-top:8px}
+.mac .n{font-size:13px;hyphens:manual;line-height:1.2}
 </style>
 </head>
 <body>
@@ -285,7 +290,8 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
   <div class="sheet" id="res" role="dialog" aria-label="Ergebnis">
     <div class="grab"></div>
     <div class="sc">
-      <div class="head"><div class="dish" id="dish"></div><div class="headr"><div class="conf" id="conf"></div><button class="star" id="favBtn" aria-label="Als Favorit merken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg></button><button class="star" id="delBtn" aria-label="Aus dem Verlauf löschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div></div>
+      <div class="head"><div class="dish" id="dish"></div><div class="headr"><button class="star" id="favBtn" aria-label="Als Favorit merken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg></button><button class="star" id="delBtn" aria-label="Aus dem Verlauf löschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div></div>
+      <div class="conf" id="conf"></div>
       <div class="hero" id="hero" data-copy="kcal"><div><div class="big" id="kcal">0</div><div class="lbl">Kalorien</div></div><div class="cp">Tippen = kopieren</div></div>
       <div class="macros" id="macros"></div>
       <div class="hint">Tippe auf einen Wert, um nur diese Zahl zu kopieren</div>
@@ -353,6 +359,7 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
       <p class="small">Dein Key bleibt nur auf diesem Handy. Fotos gehen zur Auswertung direkt an Google.</p>
       <div class="ver"><div><b>wesmal</b> <span id="ver"></span></div><button class="chip" id="chk">Nach Updates suchen</button></div>
       <div class="small" id="updMsg"></div>
+      <p class="quote">„Kalorien gibt es nicht“<span>– Sascha Mühle</span></p>
     </div>
     <div class="foot" style="grid-template-columns:1fr">
       <button class="btn main" id="saveKey">Speichern</button>
@@ -746,7 +753,7 @@ let warmAt = 0;
 const warm = () => { if (!key() || Date.now()-warmAt < 25000) return; warmAt = Date.now(); fetch(API+'models?pageSize=1',{headers:{'x-goog-api-key':key()}}).catch(()=>{}); };
 
 const clean = v => ({
-  dish:String(v?.gericht||'Mahlzeit').slice(0,70), conf:String(v?.sicherheit||'').toLowerCase(), note:String(v?.hinweis||'').slice(0,300),
+  dish:String(v?.gericht||'Mahlzeit').slice(0,120), conf:String(v?.sicherheit||'').toLowerCase(), note:String(v?.hinweis||'').slice(0,300),
   items:(Array.isArray(v?.items)?v.items:[]).map(i=>{const n=(a,b)=>Math.max(0,+(i[a]??i[b])||0), g=n('gramm','g');const b={g:g||1,kcal:n('kcal','k'),p:n('eiweiss','p'),c:n('kohlenhydrate','kh'),f:n('fett','f')};return{name:String(i.name||'Unbekannt').slice(0,60),g,b,on:true}})
 });
 const raw = (r=res) => ({gericht:r.dish,items:r.items.filter(i=>i.on).map(i=>{const v=val(i);return{name:i.name,gramm:r0(i.g),kcal:r0(v.kcal),eiweiss:r1(v.p),kohlenhydrate:r1(v.c),fett:r1(v.f)}})});
@@ -945,7 +952,7 @@ const tot = (r=res) => r.items.filter(i=>i.on).reduce((a,i)=>{const v=val(i);a.k
 let shown=0, raf;
 const countTo = to => { cancelAnimationFrame(raf); const from=shown, t0=performance.now(); const step=t=>{const k=Math.min(1,(t-t0)/600),e=1-Math.pow(1-k,3);shown=from+(to-from)*e;$('kcal').textContent=r0(shown).toLocaleString('de-DE');if(k<1)raf=requestAnimationFrame(step)};raf=requestAnimationFrame(step); };
 
-const MAC=[['p','Eiweiß'],['c','Kohlenhydrate'],['f','Fett']];
+const MAC=[['p','Eiweiß'],['c','Kohlen\u00ADhydrate'],['f','Fett']];
 const update = (anim) => {
   const t=tot();
   if (anim) countTo(t.kcal); else { shown=t.kcal; $('kcal').textContent=r0(t.kcal).toLocaleString('de-DE'); }
@@ -957,7 +964,7 @@ const update = (anim) => {
 const drawPf = () => $('portions').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed', +c.dataset.pf===(res.pf||1)));
 const render = (anim) => {
   drawPf(); $('leftBtn').hidden = res.mode==='label';
-  $('dish').textContent=res.dish;
+  $('dish').textContent=res.dish; $('dish').classList.toggle('long', res.dish.length>32);
   $('conf').textContent=res.conf?('Sicherheit '+res.conf):''; $('conf').className='conf '+res.conf; $('conf').style.display=res.conf?'':'none';
   $('note').textContent=res.note;
   $('fixRow').hidden = !img;
@@ -1008,7 +1015,7 @@ $('res').addEventListener('click',e=>{
   const k=el.dataset.copy, t=tot();
   const v = k==='kcal' ? String(r0(t.kcal)) : de(t[k]).replace(/\./g,'');
   el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
-  copy(v, (k==='kcal'?'Kalorien':MAC.find(m=>m[0]===k)[1])+' kopiert: '+v);
+  copy(v, (k==='kcal'?'Kalorien':MAC.find(m=>m[0]===k)[1].replace('\u00AD',''))+' kopiert: '+v);
 });
 const sendFix = () => { const t=$('fix').value.trim(); if(!t||busy||!img) return; $('fix').value=''; $('fix').blur(); closeSheet(); analyze(t); };
 $('fixGo').onclick = sendFix;

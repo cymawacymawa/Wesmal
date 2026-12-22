@@ -1,2 +1,5 @@
+Behoben:
+• Bei langen Gerichtnamen waren Stern (Favorit) und Papierkorb aus dem Bild geschoben. Jetzt bleiben sie immer sichtbar, der Name bricht sauber um
+• Lange Namen werden nicht mehr abgeschnitten, „Kohlenhydrate“ passt auch auf kleine Bildschirme
 Neu:
-• Reste abziehen: Im Ergebnis auf „Reste fotografieren & abziehen“ tippen und den Teller nach dem Essen fotografieren. Gemini schätzt, was übrig ist, und zieht es von jeder Zutat ab
+• Ganz unten in den Einstellungen: „Kalorien gibt es nicht“ – Sascha Mühle
