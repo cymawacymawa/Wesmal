@@ -264,11 +264,62 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
 .usage .lim{margin-top:8px;font-size:13px;color:var(--kcal);font-weight:600}
 .uselink{width:100%;display:flex;align-items:center;gap:10px;background:var(--s2);border-radius:18px;padding:14px 12px 14px 16px;margin:22px 0 18px;text-align:left;font-weight:700}
 .uselink span{flex:1}.uselink b{color:var(--mute);font-weight:600;font-size:14px}.uselink svg{width:18px;height:18px;color:var(--mute)}
-.ubars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:120px}
-.ubars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:11.5px;color:var(--mute);font-weight:600}
-.ubars i{display:block;width:100%;max-width:26px;border-radius:7px;background:var(--lime);min-height:3px}
-.ubars div.z i{background:var(--s3)}
-.ubars em{font-style:normal;color:var(--ink);font-weight:800;font-size:12px}
+
+.uhero{position:relative;width:220px;height:220px;margin:6px auto 4px}
+.uglow{position:absolute;inset:30px;border-radius:50%;background:radial-gradient(circle,rgba(200,245,96,.35),rgba(90,200,250,.12) 55%,transparent 72%);filter:blur(18px);animation:uglow 3.2s ease-in-out infinite alternate}
+@keyframes uglow{from{opacity:.55;transform:scale(.92)}to{opacity:1;transform:scale(1.06)}}
+.uring{position:absolute;inset:0;transform:rotate(-90deg)}
+.uring circle{fill:none;stroke-width:16;stroke-linecap:round}
+.uring .trk{stroke:var(--s2)}
+.uring .val{stroke:url(#ugrad);stroke-dasharray:527.8;stroke-dashoffset:527.8;transition:stroke-dashoffset 1.2s cubic-bezier(.2,1,.3,1);filter:drop-shadow(0 0 6px rgba(200,245,96,.55))}
+.uc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.uc b{font-size:64px;font-weight:900;letter-spacing:-.05em;line-height:1;background:linear-gradient(135deg,#fff,#c8f560);-webkit-background-clip:text;background-clip:text;color:transparent}
+.uc span{font-size:14px;font-weight:700;color:var(--mute);margin-top:4px}
+.uc em{font-style:normal;font-size:12px;font-weight:700;color:var(--lime);margin-top:6px;padding:3px 9px;border-radius:99px;background:rgba(200,245,96,.12)}
+.uc em:empty{display:none}
+.ureset{display:flex;align-items:center;justify-content:center;gap:8px;margin:6px auto 18px;width:max-content;max-width:100%;padding:8px 14px;border-radius:99px;background:var(--s2);font-size:13.5px;font-weight:700;color:var(--mute)}
+.ureset b{color:var(--ink)}
+.ureset i{width:8px;height:8px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 0 rgba(200,245,96,.6);animation:uping 1.8s infinite}
+@keyframes uping{to{box-shadow:0 0 0 10px rgba(200,245,96,0)}}
+.ugrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ut{position:relative;overflow:hidden;background:linear-gradient(160deg,var(--s2),var(--s1));border:1px solid rgba(255,255,255,.05);border-radius:20px;padding:14px 16px;opacity:0;transform:translateY(10px);animation:uin .5s cubic-bezier(.2,1,.3,1) forwards}
+.ut:nth-child(2){animation-delay:.06s}.ut:nth-child(3){animation-delay:.12s}.ut:nth-child(4){animation-delay:.18s}
+@keyframes uin{to{opacity:1;transform:none}}
+.ut i{position:absolute;right:12px;top:10px;font-style:normal;font-size:22px;opacity:.9}
+.ut b{display:block;font-size:30px;font-weight:900;letter-spacing:-.04em;line-height:1.1}
+.ut span{font-size:12.5px;font-weight:700;color:var(--mute)}
+.ucard{background:linear-gradient(160deg,var(--s2),var(--s1));border:1px solid rgba(255,255,255,.05);border-radius:22px;padding:16px}
+.ubars{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:150px}
+.ubars .col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;font-size:11.5px;color:var(--mute);font-weight:700;position:relative;z-index:1}
+.ubars .bar{width:100%;max-width:30px;border-radius:9px;background:linear-gradient(180deg,#5ac8fa,#c8f560);min-height:4px;transform-origin:bottom;transform:scaleY(0);animation:ugrow .8s cubic-bezier(.2,1,.3,1) forwards}
+.ubars .col.z .bar{background:var(--s3)}
+.ubars .col.today .bar{box-shadow:0 0 18px rgba(200,245,96,.55)}
+.ubars .col.today{color:var(--lime)}
+@keyframes ugrow{to{transform:none}}
+.ubars em{font-style:normal;color:var(--ink);font-weight:800;font-size:12.5px;opacity:0;animation:uin .4s .5s forwards}
+.ubars .avg{position:absolute;left:0;right:0;border-top:1.5px dashed rgba(255,255,255,.22);z-index:0}
+.ubars .avg span{position:absolute;left:0;top:-9px;padding:0 6px;border-radius:6px;background:var(--s2);font-size:10.5px;font-weight:700;color:var(--mute)}
+.umod{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;margin-bottom:12px}
+.umod:last-child{margin-bottom:0}
+.umod b{font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.umod b small{margin-left:6px;font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:6px;background:var(--s3);color:var(--mute);vertical-align:1px}
+.umod span{font-weight:800;font-size:14px}
+.umod .tr{grid-column:1/-1;height:8px;border-radius:8px;background:var(--s3);overflow:hidden}
+.umod .tr i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#c8f560,#5ac8fa);transform-origin:left;transform:scaleX(0);animation:ugrowx .9s cubic-bezier(.2,1,.3,1) forwards}
+.umod.lim .tr i{background:linear-gradient(90deg,#ff6b4a,#ff9a3d)}
+@keyframes ugrowx{to{transform:none}}
+.uempty{color:var(--mute);font-size:14px;text-align:center;padding:6px 0}
+.ualert{display:flex;gap:12px;align-items:center;margin-top:12px;padding:14px 16px;border-radius:20px;font-size:13.5px;font-weight:600;line-height:1.35}
+.ualert.bad{background:rgba(255,107,74,.12);border:1px solid rgba(255,107,74,.35);color:#ffb3a3}
+.ualert.ok{background:rgba(200,245,96,.08);border:1px solid rgba(200,245,96,.25);color:#dff7a8}
+.ualert i{font-style:normal;font-size:22px}
+.uinfo{margin-top:18px}
+.umod span small{font-size:12px;color:var(--mute);font-weight:700}
+.umod p{grid-column:1/-1;margin:-1px 0 0;font-size:12px;font-weight:600;color:var(--mute)}
+.umod.lim p{color:#ffb3a3}
+.umod b small.r{background:rgba(255,107,74,.2);color:#ffb3a3}
+.uhint{margin-top:14px;padding-top:14px;border-top:1px solid var(--s3);font-size:12.5px;line-height:1.45;color:var(--mute)}
+.uhint button{display:block;margin-top:10px;height:36px;padding:0 14px;border-radius:99px;background:var(--s3);color:var(--ink);font-weight:700;font-size:13px}
 </style>
 </head>
 <body>
@@ -339,11 +390,28 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
   <div class="sheet set full" id="use" role="dialog" aria-label="Nutzung">
     <div class="phead"><button class="iconbtn" id="useBack" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><b>Nutzung</b></div>
     <div class="sc">
-      <h3 style="margin-top:8px">Heute</h3>
-      <div class="usage" id="usage"></div>
+      <div class="uhero">
+        <div class="uglow"></div>
+        <svg class="uring" viewBox="0 0 200 200" aria-hidden="true">
+          <defs><linearGradient id="ugrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8f560"/><stop offset="1" stop-color="#5ac8fa"/></linearGradient></defs>
+          <circle class="trk" cx="100" cy="100" r="84"/>
+          <circle class="val" id="uRing" cx="100" cy="100" r="84"/>
+        </svg>
+        <div class="uc"><b id="uNum">0</b><span>Scans heute</span><em id="uRec"></em></div>
+      </div>
+      <div class="ureset" id="uReset"></div>
+      <div class="ugrid">
+        <div class="ut"><i>⚡</i><b id="uReq">0</b><span>Anfragen</span></div>
+        <div class="ut"><i>🔥</i><b id="uStreak">0</b><span>Tage am Stück</span></div>
+        <div class="ut"><i>📈</i><b id="uAvg">0</b><span>Ø pro Tag</span></div>
+        <div class="ut"><i>🏆</i><b id="uBest">0</b><span>Rekord</span></div>
+      </div>
+      <div id="uLim"></div>
       <h3>Letzte 7 Tage</h3>
-      <div class="usage"><div class="ubars" id="ubars"></div></div>
-      <p class="small">Pro Scan fragt wesmal meist 2 Modelle gleichzeitig, darum gibt es mehr Anfragen als Scans. Das Tageslimit von Google gilt pro Modell und wird jeden Tag um 9 Uhr zurückgesetzt. Dein genaues Limit siehst du in AI Studio.</p>
+      <div class="ucard"><div class="ubars" id="ubars"></div></div>
+      <h3>Modelle heute</h3>
+      <div class="ucard" id="uMods"></div>
+      <p class="small uinfo">Pro Scan fragt wesmal meist 2 Modelle gleichzeitig, darum gibt es mehr Anfragen als Scans. Googles Tageslimit gilt pro Modell und startet jeden Tag um 9 Uhr neu. Gezählt werden die Anfragen von diesem Handy.</p>
     </div>
   </div>
 
@@ -688,21 +756,74 @@ const bumpUse = f => { const u = getUse(); f(u); store.set('usage', JSON.stringi
   if (open==='use') drawUse(); if (open==='set') drawUseShort(); };
 const drawUseShort = () => { const u = getUse(); $('useShort').textContent = u.scans + (u.scans===1?' Scan':' Scans'); };
 const countScan = () => bumpUse(u => u.scans++);
+const quotaDayOf = ts => { try { return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(new Date(ts)); } catch { return new Date(ts).toISOString().slice(0,10); } };
+let uTimer = null;
+/* Genaues Limit: steht in Googles 429-Antwort (QuotaFailure → quotaValue), wird dauerhaft gemerkt */
+const getLimits = () => { try { return JSON.parse(store.get('qlimits','{}')) || {}; } catch { return {}; } };
+const readQuota = (model, j) => {
+  const out = {};
+  try {
+    (j.error?.details||[]).forEach(d => (d.violations||[]).forEach(v => {
+      const id = String(v.quotaId||v.quotaMetric||''), val = parseInt(v.quotaValue,10);
+      if (!val) return;
+      if (/day/i.test(id)) out.day = val; else if (/minute/i.test(id)) out.min = val;
+    }));
+    if (out.day || out.min) { const L = getLimits(); L[model] = {...(L[model]||{}), ...out, at: Date.now()}; store.set('qlimits', JSON.stringify(L)); }
+  } catch {}
+  return out;
+};
+const prettyModel = m => m.replace(/^gemini-/,'Gemini ').split(/[-\s]/).map(w => /^\d/.test(w) ? w : w.charAt(0).toUpperCase()+w.slice(1)).join(' ');
+const countUp = (el, to) => { const t0 = performance.now(); const step = t => { const k = Math.min(1,(t-t0)/900), e = 1-Math.pow(1-k,3); el.textContent = Math.round(to*e); if (k<1) requestAnimationFrame(step); }; requestAnimationFrame(step); };
+const drawReset = () => {
+  // Googles Tag endet um Mitternacht in Kalifornien
+  const now = Date.now(); let t = now; const d0 = quotaDay();
+  let lo = now, hi = now + 26*3600e3; while (hi-lo > 60e3) { const mid = (lo+hi)/2; if (quotaDayOf(mid)===d0) lo = mid; else hi = mid; }
+  const m = Math.max(0, Math.round((hi-now)/60e3)), h = Math.floor(m/60);
+  $('uReset').innerHTML = `<i></i>Neues Limit in <b>${h ? h+' Std ' : ''}${m%60} Min</b>`;
+};
 const drawUse = () => {
   const u = getUse(), mods = Object.entries(u.req).sort((a,b)=>b[1]-a[1]), total = mods.reduce((a,m)=>a+m[1],0);
-  const lim = Object.entries(u.lim);
-  $('usage').innerHTML = `<div class="big"><div><b>${u.scans}</b><span>Scan${u.scans===1?'':'s'}</span></div><div><b>${total}</b><span>Anfragen an Gemini</span></div></div>`
-    + (mods.length ? `<div class="mods">${mods.map(([m,n])=>`<i>${esc(m)}</i>: ${n}`).join(' · ')}</div>` : '')
-    + (lim.length ? `<div class="lim">Limit erreicht: ${lim.map(([m,t])=>`${esc(m)} um ${esc(t)}`).join(', ')}. wesmal weicht auf andere Modelle aus.</div>` : '')
-    ;
+  // Tage: gemerkte Zähler, fehlende Tage aus dem Verlauf ergänzen
   let log = {}; try { log = JSON.parse(store.get('usageLog','{}')) || {}; } catch {}
-  log[u.day] = u.scans;
-  const days = []; const base = new Date(u.day+'T12:00:00');
-  for (let k=6; k>=0; k--) { const d = new Date(base); d.setDate(base.getDate()-k); days.push(d); }
-  const key = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-  const vals = days.map(d => +log[key(d)] || 0), mx = Math.max(1, ...vals);
-  $('ubars').innerHTML = days.map((d,k) => `<div class="${vals[k]?'':'z'}"><em>${vals[k]||''}</em><i style="height:${Math.round(vals[k]/mx*78)}%"></i>${k===6?'Heute':d.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','')}</div>`).join('');
+  const fromHist = {}; hist.forEach(h => { const k = quotaDayOf(h.at); fromHist[k] = (fromHist[k]||0)+1; });
+  const dayVal = k => k===u.day ? u.scans : (log[k] ?? fromHist[k] ?? 0);
+  const base = new Date(u.day+'T12:00:00'), key = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const back = n => { const d = new Date(base); d.setDate(base.getDate()-n); return d; };
+  const days = [6,5,4,3,2,1,0].map(back), vals = days.map(d => dayVal(key(d)));
+  let streak = 0; for (let n = (u.scans ? 0 : 1); n < 400; n++) { if (dayVal(key(back(n))) > 0) streak++; else break; }
+  const allKeys = new Set([...Object.keys(log), ...Object.keys(fromHist), u.day]);
+  const best = Math.max(0, ...[...allKeys].map(dayVal));
+  const avg = vals.reduce((a,b)=>a+b,0)/7;
+  // Ring + Zahlen
+  countUp($('uNum'), u.scans);
+  const goal = Math.max(best, 5);
+  requestAnimationFrame(() => { $('uRing').style.strokeDashoffset = String(527.8 * (1 - Math.min(1, u.scans/goal))); });
+  $('uRec').textContent = u.scans && u.scans >= best ? 'Neuer Rekord! 🏆' : best ? `Rekord: ${best}` : '';
+  countUp($('uReq'), total); countUp($('uStreak'), streak); $('uAvg').textContent = de(avg); countUp($('uBest'), best);
+  // Balken
+  const mx = Math.max(1, ...vals), H = 100;
+  $('ubars').innerHTML = (avg > 0 ? `<div class="avg" title="Durchschnitt" style="bottom:${Math.round(avg/mx*H*0.78)+22}px"></div>` : '') +
+    days.map((d,k) => `<div class="col${vals[k]?'':' z'}${k===6?' today':''}"><em style="animation-delay:${.45+k*.05}s">${vals[k]||''}</em><div class="bar" style="height:${Math.max(3,Math.round(vals[k]/mx*78))}%;animation-delay:${k*.06}s"></div>${k===6?'Heute':d.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','')}</div>`).join('');
+  // Modelle
+  const L = getLimits(), names = [...new Set([...mods.map(m=>m[0]), ...Object.keys(L)])];
+  const mmax = Math.max(1, ...mods.map(m=>m[1]));
+  $('uMods').innerHTML = names.length ? names.map((m,k) => {
+    const n = u.req[m]||0, lt = L[m]||{}, full = !!u.lim[m];
+    const pct = lt.day ? Math.min(100, Math.round((full ? lt.day : n)/lt.day*100)) : Math.round(n/mmax*100);
+    const right = lt.day ? `${full ? lt.day : n}<small> / ${lt.day}</small>` : String(n);
+    const sub = lt.day ? `${full ? 'Heute aufgebraucht' : `Noch ${Math.max(0, lt.day-n)} übrig`} · Limit ${lt.day} pro Tag${lt.min ? ` · ${lt.min} pro Minute` : ''}` : `Limit noch unbekannt${lt.min ? ` · ${lt.min} pro Minute` : ''}`;
+    return `<div class="umod${full?' lim':''}${lt.day?' known':''}"><b>${esc(prettyModel(m))}${/lite/.test(m)?'<small>SCHNELL</small>':''}${full?'<small class="r">LIMIT</small>':''}</b><span>${right}</span><div class="tr"><i style="width:${Math.max(n?3:0,pct)}%;animation-delay:${k*.08}s"></i></div><p>${esc(sub)}</p></div>`;
+  }).join('') + (names.some(m=>!(L[m]||{}).day) ? `<div class="uhint">Google verrät das genaue Tageslimit erst, wenn es bei einem Modell einmal erreicht wurde. Dann merkt wesmal es sich und zeigt hier an, wie viel noch übrig ist.<button id="uDocs">Limits bei Google ansehen</button></div>` : '')
+  : '<div class="uempty">Heute noch keine Anfragen</div>';
+  const docs = $('uDocs'); if (docs) docs.onclick = () => { const u2='https://ai.google.dev/gemini-api/docs/rate-limits'; A?.open ? A.open(u2) : window.open(u2,'_blank'); };
+  // Limit-Hinweis
+  const lim = Object.entries(u.lim);
+  $('uLim').innerHTML = lim.length
+    ? `<div class="ualert bad"><i>⛔</i><div>Limit erreicht bei ${lim.map(([m,t])=>`<b>${esc(prettyModel(m))}</b> (${esc(t)} Uhr)`).join(', ')}. wesmal nimmt automatisch die anderen Modelle.</div></div>`
+    : `<div class="ualert ok"><i>✅</i><div>Alles im grünen Bereich, kein Tageslimit erreicht.</div></div>`;
+  drawReset(); clearInterval(uTimer); uTimer = setInterval(() => { if (open==='use') drawReset(); else clearInterval(uTimer); }, 30000);
 };
+
 let gmBusy = false;
 const getModels = async (force) => {
   try {
@@ -780,7 +901,10 @@ const callGemini = async (text, photo=img, md=mode, bg=false) => {
         return JSON.parse(m[0]);
       }
       const msg = j.error?.message || ('Fehler '+r.status);
-      if (r.status===429) bumpUse(u => { u.req[model] = Math.max(0,(u.req[model]||1)-1); if (!u.lim[model]) u.lim[model] = new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}); });
+      if (r.status===429) {
+        const q = readQuota(model, j), perMin = q.min && !q.day;
+        bumpUse(u => { u.req[model] = Math.max(0,(u.req[model]||1)-1); if (!perMin && !u.lim[model]) u.lim[model] = new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}); });
+      }
       if (r.status===400 && extra && /think|media|resolution|unknown name|invalid json payload/i.test(msg)) { extra=false; continue; }
       const e = Object.assign(new Error(msg),{status:r.status});
       if (r.status===403 || (r.status===400 && /api.?key/i.test(msg))) e.fatal = true;
