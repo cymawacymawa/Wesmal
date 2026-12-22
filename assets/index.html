@@ -255,6 +255,13 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
 .dish.long{font-size:20px}
 #conf{display:inline-block;margin-top:8px}
 .mac .n{font-size:13px;hyphens:manual;line-height:1.2}
+.usage{background:var(--s2);border-radius:18px;padding:14px 16px;margin-bottom:18px}
+.usage .big{display:flex;gap:22px}
+.usage .big b{display:block;font-size:28px;font-weight:900;letter-spacing:-.03em;line-height:1.1}
+.usage .big span{font-size:12.5px;color:var(--mute);font-weight:600}
+.usage .mods{margin-top:10px;font-size:13px;color:var(--mute);line-height:1.5}
+.usage .mods i{font-style:normal;color:var(--ink);font-weight:700}
+.usage .lim{margin-top:8px;font-size:13px;color:var(--kcal);font-weight:600}
 </style>
 </head>
 <body>
@@ -365,6 +372,8 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
       </div>
       <p class="small" id="blurTxt"></p>
       <p class="small">Dein Key bleibt nur auf diesem Handy. Fotos gehen zur Auswertung direkt an Google.</p>
+      <h3>Heute</h3>
+      <div class="usage" id="usage"></div>
       <div class="ver"><div><b>wesmal</b> <span id="ver"></span></div><button class="chip" id="chk">Nach Updates suchen</button></div>
       <div class="small" id="updMsg"></div>
       <p class="quote">„Kalorien gibt es nicht“<span>– Sascha Mühle</span></p>
@@ -654,6 +663,19 @@ const unfreeze = () => { $('cam').classList.remove('frozen'); img=null; syncCam(
 const key = () => store.get('gkey','').trim();
 const API = 'https://generativelanguage.googleapis.com/v1beta/';
 // Alle passenden Flash-Modelle, beste zuerst: stabile vor Preview, Lite nur als Notlösung
+/* ---------- Scan-Zähler: Google setzt das Tageslimit um Mitternacht in Kalifornien zurück (9 Uhr bei uns) ---------- */
+const quotaDay = () => { try { return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(new Date()); } catch { return new Date().toISOString().slice(0,10); } };
+const getUse = () => { let u; try { u = JSON.parse(store.get('usage','null')); } catch {} if (!u || u.day !== quotaDay()) u = {day:quotaDay(), scans:0, req:{}, lim:{}}; return u; };
+const bumpUse = f => { const u = getUse(); f(u); store.set('usage', JSON.stringify(u)); if (open==='set') drawUse(); };
+const countScan = () => bumpUse(u => u.scans++);
+const drawUse = () => {
+  const u = getUse(), mods = Object.entries(u.req).sort((a,b)=>b[1]-a[1]), total = mods.reduce((a,m)=>a+m[1],0);
+  const lim = Object.entries(u.lim);
+  $('usage').innerHTML = `<div class="big"><div><b>${u.scans}</b><span>Scan${u.scans===1?'':'s'}</span></div><div><b>${total}</b><span>Anfragen an Gemini</span></div></div>`
+    + (mods.length ? `<div class="mods">${mods.map(([m,n])=>`<i>${esc(m)}</i>: ${n}`).join(' · ')}</div>` : '')
+    + (lim.length ? `<div class="lim">Limit erreicht: ${lim.map(([m,t])=>`${esc(m)} um ${esc(t)}`).join(', ')}. wesmal weicht auf andere Modelle aus.</div>` : '')
+    + `<div class="mods">Pro Scan fragt wesmal meist 2 Modelle gleichzeitig, darum gibt es mehr Anfragen als Scans. Das Tageslimit von Google gilt pro Modell und wird jeden Tag um 9 Uhr zurückgesetzt. Dein genaues Limit siehst du in AI Studio.</div>`;
+};
 let gmBusy = false;
 const getModels = async (force) => {
   try {
@@ -717,6 +739,7 @@ const callGemini = async (text, photo=img, md=mode, bg=false) => {
       if (extra && md!=='label') gen.mediaResolution = 'MEDIA_RESOLUTION_MEDIUM';
       let r, j;
       try {
+        bumpUse(u => u.req[model] = (u.req[model]||0)+1);
         r = await fetch(API+'models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key()},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:gen}),signal:ac.signal});
         j = await r.json().catch(()=>({}));
       } catch (e) {
@@ -730,6 +753,7 @@ const callGemini = async (text, photo=img, md=mode, bg=false) => {
         return JSON.parse(m[0]);
       }
       const msg = j.error?.message || ('Fehler '+r.status);
+      if (r.status===429) bumpUse(u => { u.req[model] = Math.max(0,(u.req[model]||1)-1); if (!u.lim[model]) u.lim[model] = new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}); });
       if (r.status===400 && extra && /think|media|resolution|unknown name|invalid json payload/i.test(msg)) { extra=false; continue; }
       const e = Object.assign(new Error(msg),{status:r.status});
       if (r.status===403 || (r.status===400 && /api.?key/i.test(msg))) e.fatal = true;
@@ -886,7 +910,7 @@ const processQueue = async () => {
         const c = clean(await callGemini(prompt(null,null,q.mode), q.img, q.mode, true));
         if (c.items.length) {
           hist.unshift({id:'h'+q.at.toString(36)+Math.random().toString(36).slice(2,5), at:q.at, mode:q.mode, fav:false, thumb:q.thumb, data:snap(c), unseen:true});
-          saveHist(); ok++;
+          saveHist(); ok++; countScan();
         } else empty++;
         await dequeue(q.id);
       } catch (e) {
@@ -912,6 +936,7 @@ const analyze = async (fix) => {
     const c = clean(v);
     if (!c.items.length) { status(''); toast(c.note || 'Kein Essen erkannt',1); closeSheet(); unfreeze(); }
     else { const keep = fix && curId && hist.some(h=>h.id===curId); if (!keep) curId=null; res=c; res.mode=mode; status(''); render(true); if (keep) setFav(); else recordNew(); openSheet('res'); buzz(); }
+    if (c.items.length) countScan();
   } catch (e) {
     status('');
     if (e.cancelled) { if (fix && res) openSheet('res'); else unfreeze(); return; }
@@ -949,7 +974,7 @@ const runLeft = async photo => {
     if (!r || r.length !== on.length) throw new Error('Reste nicht erkannt');
     const before = tot().kcal;
     on.forEach((x,k) => { const g = Math.min(x.i.g, Math.max(0, +r[k]||0)); x.i.g = Math.max(0, Math.round(x.i.g - g)); });
-    res.base = null;
+    res.base = null; countScan();
     const minus = r0(before - tot().kcal);
     res.note = `Reste abgezogen: −${minus} kcal` + (v.hinweis ? ` · ${String(v.hinweis).slice(0,80)}` : '');
     status(''); buzz(); toast(minus > 0 ? `Reste abgezogen: −${minus} kcal` : 'Keine Reste erkannt');
@@ -1086,6 +1111,7 @@ const fillSet = () => { $('key').value=key(); $('keyMsg').textContent=''; $('fmt
     + (gotFps ? ` Zuletzt lief die Kamera mit ${gotFps} fps.` : '') + (fps===60 && gotFps && gotFps<50 ? ' Dein Handy schafft im Browser-Kamerabild offenbar keine 60 fps.' : '');
   $('drinkSet').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',(c.dataset.d2==='on')===drinkOn));
   $('drinkTxt').textContent = drinkOn ? 'Auf dem Kamerabild gibt es den Modus „Getränk“: Glas, Flasche oder Dose fotografieren, wesmal schätzt die Menge in ml und erkennt z. B. Cola oder Cola Zero.' : 'Zeigt einen zusätzlichen Modus „Getränk“ auf dem Kamerabild.';
+  drawUse();
   $('blur').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',(c.dataset.b==='on')===blurOn));
   $('blurTxt').textContent = blurOn ? 'Warnt, wenn ein Foto unscharf oder sehr dunkel ist. Der Scan läuft trotzdem weiter.' : 'Keine Warnung bei unscharfen Fotos. wesmal schickt trotzdem immer das schärfste Bild der Serie.';
   $('spdTxt').textContent = spd==='turbo' ? 'Nimmt immer die erste Antwort, auch vom schnellen Lite-Modell. Am schnellsten, manchmal etwas ungenauer.' : 'Wartet kurz auf das genauere Modell, nimmt sonst die schnelle Antwort.'; };
