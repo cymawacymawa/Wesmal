@@ -241,6 +241,13 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
 .toast button{margin-left:6px;padding:6px 12px;border-radius:99px;background:#111;color:var(--lime);font-weight:800;font-size:14px}
 .toast button[hidden]{display:none}
 #delBtn{color:var(--mute)}
+
+/* Reste abziehen */
+.lefto[hidden]{display:none}.lefto{width:100%;margin:0 0 12px;display:flex;align-items:center;justify-content:center;gap:8px}
+.lefto svg{width:18px;height:18px}
+#leftBar{padding:6px 6px 6px 16px}
+#leftBar button{background:var(--s3);color:var(--ink);width:36px;padding:0;display:grid;place-items:center}
+#leftBar button svg{width:18px;height:18px}
 </style>
 </head>
 <body>
@@ -262,6 +269,7 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
   <div class="finder"><b></b><b></b><b></b><b></b><div class="scan"></div></div>
   <div class="status"><span id="status"></span></div>
   <div class="warn" id="warn" role="alert"><span><i>⚠</i> <span id="warnT">Foto wirkt unscharf</span></span><button id="retake">Nochmal</button></div>
+  <div class="warn" id="leftBar" role="status"><span>Fotografiere jetzt die Reste</span><button id="leftX" aria-label="Reste abziehen abbrechen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="bottom">
     <div class="seg" id="seg"><div class="pill" id="pill"></div><button data-m="meal" aria-pressed="true">Mahlzeit</button><button data-m="label" aria-pressed="false">Nährwerttabelle</button></div>
     <div class="ctrls">
@@ -283,6 +291,7 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
       <div class="hint">Tippe auf einen Wert, um nur diese Zahl zu kopieren</div>
       <h3>Portion</h3>
       <div class="portions" id="portions"><button class="chip" data-pf=".5">½</button><button class="chip" data-pf=".75">¾</button><button class="chip" data-pf="1">1×</button><button class="chip" data-pf="1.5">1½</button><button class="chip" data-pf="2">2×</button></div>
+      <button class="chip lefto" id="leftBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><path d="M9 13.5h6"/></svg>Reste fotografieren &amp; abziehen</button>
       <h3>Zutaten · Menge anpassen</h3>
       <div class="items" id="items"></div>
       <div class="fix" id="fixRow"><input id="fix" placeholder="Korrektur, z. B. „2 Eier, ohne Soße“" enterkeyhint="send"><button id="fixGo" aria-label="Neu berechnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
@@ -559,8 +568,9 @@ $('shoot').onclick = async () => {
       const c = grab(), q = quality(c);
       if (q && (!bq || q.sharp > bq.sharp)) { best = c; bq = q; }
     }
-    img = best.toDataURL('image/jpeg',jpgQ());
-    freeze(img); analyze(); checkPhoto(best,bq);
+    const photo = best.toDataURL('image/jpeg',jpgQ());
+    if (left) { freeze(photo); runLeft(photo); return; }
+    img = photo; freeze(img); analyze(); checkPhoto(best,bq);
   } finally { shooting = false; }
 };
 /* Eigene Fotoauswahl: letzte Fotos als Raster direkt in der App (wie bei Discord), statt Androids Auswahl */
@@ -597,7 +607,7 @@ window.wesmalMedia = () => { if (open==='pick') drawPick(); };
 $('pAllow').onclick = () => A.askMedia();
 const sysPick = e => { e && e.preventDefault(); closeSheet(); $('file').click(); };
 $('pickSys').onclick = sysPick; $('pSys2').onclick = sysPick;
-const usePhoto = im => { const c=sendCanvas(im,im.naturalWidth,im.naturalHeight); img=c.toDataURL('image/jpeg',jpgQ()); freeze(img); analyze(); checkPhoto(c); };
+const usePhoto = im => { const c=sendCanvas(im,im.naturalWidth,im.naturalHeight), photo=c.toDataURL('image/jpeg',jpgQ()); if (left) { freeze(photo); runLeft(photo); return; } img=photo; freeze(img); analyze(); checkPhoto(c); };
 const pickPhoto = (id, th) => {
   if (busy) return;
   buzz(); closeSheet();
@@ -887,6 +897,45 @@ const analyze = async (fix) => {
     if (/Key/.test(msg)) openSheet('set'); else if (fix && res) openSheet('res'); else unfreeze();
   } finally { busy=false; cancelScan=null; hideWarn(); $('app').classList.remove('busy'); setTimeout(processQueue, 800); }
 };
+/* ---------- Reste abziehen: Foto vom Teller danach, Gemini schätzt, was übrig ist ---------- */
+let left = null; // {img, base}
+const startLeft = () => {
+  if (!res || busy) return;
+  left = {img, base};
+  buzz(); closeAll(); unfreeze(); // unfreeze setzt img=null, das Original steckt in left.img
+  $('leftBar').classList.add('show');
+};
+const backToRes = () => {
+  const l = left; left = null; $('leftBar').classList.remove('show');
+  img = l ? l.img : img;
+  if (img) freeze(img); else stopCam();
+  render(false); openSheet('res');
+};
+$('leftBtn').onclick = startLeft;
+$('leftX').onclick = () => { buzz(); backToRes(); };
+const runLeft = async photo => {
+  $('leftBar').classList.remove('show');
+  busy=true; $('app').classList.add('busy'); buzz(); status('Ziehe Reste ab …');
+  const on = res.items.map((i,n)=>({n,i})).filter(x=>x.i.on && x.i.g>0);
+  const list = on.map(x=>({name:x.i.name, g:r0(x.i.g)}));
+  const text = `Das ist eine Mahlzeit, die gegessen wurde:\n${JSON.stringify(list)}\nAuf dem Foto siehst du, was davon übrig geblieben ist (die Reste auf dem Teller). Schätze für jede Zutat, wie viel Gramm davon noch übrig ist (0, wenn alles gegessen). Höchstens die ursprüngliche Menge. Ist der Teller leer: alles 0.\nAntworte NUR mit kompaktem JSON: {"reste":[Gramm je Zutat in genau derselben Reihenfolge],"hinweis":"höchstens 10 Wörter auf Deutsch"}`;
+  try {
+    const v = await callGemini(text, photo, 'meal');
+    const r = Array.isArray(v?.reste) ? v.reste : null;
+    if (!r || r.length !== on.length) throw new Error('Reste nicht erkannt');
+    const before = tot().kcal;
+    on.forEach((x,k) => { const g = Math.min(x.i.g, Math.max(0, +r[k]||0)); x.i.g = Math.max(0, Math.round(x.i.g - g)); });
+    res.base = null;
+    const minus = r0(before - tot().kcal);
+    res.note = `Reste abgezogen: −${minus} kcal` + (v.hinweis ? ` · ${String(v.hinweis).slice(0,80)}` : '');
+    status(''); buzz(); toast(minus > 0 ? `Reste abgezogen: −${minus} kcal` : 'Keine Reste erkannt');
+    backToRes(); update(true);
+  } catch (e) {
+    status('');
+    if (!e.cancelled) toast(e instanceof TypeError || e.net ? 'Keine Internetverbindung' : e.status===429 ? 'Tageslimit erreicht, später nochmal' : e.status>=500 ? 'Gemini ist gerade überlastet, gleich nochmal' : 'Reste nicht erkannt, nochmal versuchen', 1);
+    backToRes();
+  } finally { busy=false; cancelScan=null; $('app').classList.remove('busy'); }
+};
 $('cancel').onclick = () => { if (busy && cancelScan) { buzz(); cancelScan(); } };
 
 /* ---------- result ---------- */
@@ -907,7 +956,7 @@ const update = (anim) => {
 };
 const drawPf = () => $('portions').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed', +c.dataset.pf===(res.pf||1)));
 const render = (anim) => {
-  drawPf();
+  drawPf(); $('leftBtn').hidden = res.mode==='label';
   $('dish').textContent=res.dish;
   $('conf').textContent=res.conf?('Sicherheit '+res.conf):''; $('conf').className='conf '+res.conf; $('conf').style.display=res.conf?'':'none';
   $('note').textContent=res.note;
@@ -984,6 +1033,7 @@ $('veil').onclick = () => { if(open==='set'&&!key()) return; window.wesmalBack()
 $('setBack').onclick = () => window.wesmalBack();
 $('gear').onclick = () => openSheet('set');
 window.wesmalBack = () => {
+  if (left && !busy && !open) { backToRes(); return true; }
   if (open==='set' && key()) { closeSheet(); if(res&&img) openSheet('res'); return true; }
   if (open==='upd') { closeSheet(); if(res&&img) openSheet('res'); return true; }
   if (open==='res' && base==='hist') { closeSheet(); res=null; curId=null; return true; }
