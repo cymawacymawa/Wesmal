@@ -228,6 +228,19 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
 .spin{display:inline-block;width:10px;height:10px;border:2px solid var(--mute);border-right-color:transparent;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .spin.on{animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+
+/* Löschen im Verlauf */
+.hwrap{position:relative;border-radius:18px;overflow:hidden}
+.hwrap>.del{position:absolute;inset:0;border-radius:18px;background:#d8342c;display:flex;align-items:center;justify-content:flex-end;padding-right:33px;color:#fff;opacity:0}
+.hwrap.sw>.del,.hwrap.out>.del{opacity:1}
+.hwrap>.del svg{width:24px;height:24px}
+.hwrap>.hrow{position:relative;touch-action:pan-y;transition:transform .25s cubic-bezier(.2,1,.3,1)}
+.hwrap.out{transition:max-height .25s .15s,opacity .2s .15s;max-height:0!important;opacity:0}
+.hwrap.out>.hrow{transform:translateX(-110%)!important}
+.hhint{font-size:12.5px;color:var(--mute);margin:10px 4px 0}
+.toast button{margin-left:6px;padding:6px 12px;border-radius:99px;background:#111;color:var(--lime);font-weight:800;font-size:14px}
+.toast button[hidden]{display:none}
+#delBtn{color:var(--mute)}
 </style>
 </head>
 <body>
@@ -264,7 +277,7 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
   <div class="sheet" id="res" role="dialog" aria-label="Ergebnis">
     <div class="grab"></div>
     <div class="sc">
-      <div class="head"><div class="dish" id="dish"></div><div class="headr"><div class="conf" id="conf"></div><button class="star" id="favBtn" aria-label="Als Favorit merken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg></button></div></div>
+      <div class="head"><div class="dish" id="dish"></div><div class="headr"><div class="conf" id="conf"></div><button class="star" id="favBtn" aria-label="Als Favorit merken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg></button><button class="star" id="delBtn" aria-label="Aus dem Verlauf löschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div></div>
       <div class="hero" id="hero" data-copy="kcal"><div><div class="big" id="kcal">0</div><div class="lbl">Kalorien</div></div><div class="cp">Tippen = kopieren</div></div>
       <div class="macros" id="macros"></div>
       <div class="hint">Tippe auf einen Wert, um nur diese Zahl zu kopieren</div>
@@ -362,7 +375,7 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
     </div>
   </div>
 
-  <div class="toast" id="toast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span id="toastT"></span></div>
+  <div class="toast" id="toast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span id="toastT"></span><button id="toastA" hidden></button></div>
 </div>
 
 <script>
@@ -380,7 +393,9 @@ let mode='meal', stream=null, track=null, torchOn=false, img=null, res=null, bus
 
 /* ---------- toast & status ---------- */
 let tt;
-const toast = (t,err) => { $('toastT').textContent=t; $('toast').classList.toggle('err',!!err); $('toast').classList.add('show'); clearTimeout(tt); tt=setTimeout(()=>$('toast').classList.remove('show'),1700); };
+const toast = (t,err,act) => { $('toastT').textContent=t; $('toast').classList.toggle('err',!!err); $('toast').classList.add('show');
+  const a=$('toastA'); a.hidden=!act; a.textContent=act?act.label:''; a.onclick=act?()=>{ $('toast').classList.remove('show'); act.fn(); }:null;
+  clearTimeout(tt); tt=setTimeout(()=>$('toast').classList.remove('show'),act?4500:1700); };
 const status = t => { $('status').textContent=t||''; };
 const copy = (text,label) => {
   buzz();
@@ -518,6 +533,7 @@ const nextFrame = v => new Promise(r => { let done=false; const go=()=>{ if(!don
 $('shoot').onclick = async () => {
   if (busy || shooting) return;
   if (!key()) { openSheet('set'); return; }
+  if ($('cam').classList.contains('frozen')) { if (open==='res') closeSheet(); res=null; curId=null; unfreeze(); return; }
   const v=$('vid');
   if (!stream || !v.videoWidth) { $('file').click(); return; }
   buzz(); shooting = true;
@@ -732,7 +748,18 @@ const recordNew = async () => {
   h.thumb = await thumbOf(img); saveHist();
 };
 const recordEdit = () => { clearTimeout(saveT); saveT = setTimeout(()=>{ const h=hist.find(x=>x.id===curId); if(h&&res){ h.data=snap(); saveHist(); } }, 500); };
-const setFav = () => { const h=hist.find(x=>x.id===curId); $('favBtn').classList.toggle('on', !!h?.fav); $('favBtn').hidden=!h; };
+const setFav = () => { const h=hist.find(x=>x.id===curId); $('favBtn').classList.toggle('on', !!h?.fav); $('favBtn').hidden=!h; $('delBtn').hidden=!h; };
+/* Eintrag löschen, mit „Rückgängig“ */
+const delEntry = id => {
+  const h = hist.find(x=>x.id===id); if (!h) return;
+  hist = hist.filter(x=>x!==h); saveHist(); drawBadge(); buzz();
+  toast('Gelöscht', 0, {label:'Rückgängig', fn:()=>{ hist.push(h); saveHist(); drawBadge(); if (open==='hist') drawHist(); }});
+};
+$('delBtn').onclick = () => {
+  const id = curId; if (!id) return;
+  if (base==='hist') { closeSheet(); res=null; curId=null; delEntry(id); drawHist(); }
+  else { closeSheet(); res=null; curId=null; unfreeze(); delEntry(id); }
+};
 $('favBtn').onclick = () => { const h=hist.find(x=>x.id===curId); if(!h) return; h.fav=!h.fav; saveHist(); setFav(); buzz(); toast(h.fav?'Als Favorit gemerkt':'Aus Favoriten entfernt'); };
 
 const dayName = ts => { const d=new Date(ts), n=new Date(); const k=x=>x.getFullYear()+'-'+x.getMonth()+'-'+x.getDate(); const y=new Date(n); y.setDate(n.getDate()-1);
@@ -748,12 +775,35 @@ const drawHist = () => {
     if (dn && dn!==day) { day=dn; html += `<div class="hday">${esc(dn)}</div>`; }
     const t = new Date(h.at).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
     const pic = h.thumb && /^data:image\/jpeg;base64,/.test(h.thumb) ? `<img src="${h.thumb}" alt="">` : `<div class="ph">${h.mode==='label'?'100 g':'—'}</div>`;
-    html += `<div class="hrow" data-id="${esc(h.id)}" role="button" tabindex="0">${pic}<div><div class="t">${esc(h.data?.gericht||'Mahlzeit')}${h.unseen?'<span class="new">Neu</span>':''}</div><div class="d">${esc(hFilt==='fav'?dayName(h.at)+', '+t:t)} · ${(h.data?.items||[]).length} Zutat${(h.data?.items||[]).length===1?'':'en'}</div></div><div class="k">${esc(r0(h.data?.kcal))}<small>kcal</small></div><button class="star${h.fav?' on':''}" data-star="${esc(h.id)}" aria-label="Favorit">${'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>'}</button></div>`;
+    html += `<div class="hwrap"><div class="del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></div><div class="hrow" data-id="${esc(h.id)}" role="button" tabindex="0">${pic}<div><div class="t">${esc(h.data?.gericht||'Mahlzeit')}${h.unseen?'<span class="new">Neu</span>':''}</div><div class="d">${esc(hFilt==='fav'?dayName(h.at)+', '+t:t)} · ${(h.data?.items||[]).length} Zutat${(h.data?.items||[]).length===1?'':'en'}</div></div><div class="k">${esc(r0(h.data?.kcal))}<small>kcal</small></div><button class="star${h.fav?' on':''}" data-star="${esc(h.id)}" aria-label="Favorit">${'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>'}</button></div></div>`;
   }
-  $('hlist').innerHTML = html;
+  $('hlist').innerHTML = (list.length ? '<div class="hhint">Zum Löschen nach links wischen</div>' : '') + html;
 };
+/* Nach links wischen = löschen */
+{
+  let row=null, x0=0, y0=0, dx=0, horiz=null;
+  const hl = $('hlist');
+  hl.addEventListener('touchstart', e => { const r=e.target.closest('.hwrap>.hrow'); if(!r||e.touches.length>1) return; row=r; x0=e.touches[0].clientX; y0=e.touches[0].clientY; dx=0; horiz=null; }, {passive:true});
+  hl.addEventListener('touchmove', e => {
+    if (!row) return;
+    const mx=e.touches[0].clientX-x0, my=e.touches[0].clientY-y0;
+    if (horiz===null && Math.hypot(mx,my)>8) horiz = Math.abs(mx)>Math.abs(my);
+    if (!horiz) return;
+    dx=Math.min(0,mx); row.parentElement.classList.toggle('sw',dx<-2); row.style.transition='none'; row.style.transform=`translateX(${dx}px)`;
+  }, {passive:true});
+  const end = () => {
+    if (!row) return; const r=row; row=null; r.style.transition='';
+    if (horiz && dx < -Math.min(110, r.offsetWidth*.3)) {
+      const w=r.parentElement; w.style.maxHeight=w.offsetHeight+'px'; void w.offsetHeight; w.classList.add('out');
+      setTimeout(()=>{ delEntry(r.dataset.id); drawHist(); }, 380);
+    } else { r.style.transform=''; setTimeout(()=>r.parentElement.classList.remove('sw'),250); }
+    if (horiz) { hl.dataset.swiped='1'; setTimeout(()=>delete hl.dataset.swiped, 50); }
+  };
+  hl.addEventListener('touchend', end); hl.addEventListener('touchcancel', end);
+}
 $('hfilt').onclick = e => { const f=e.target.closest('[data-h]')?.dataset.h; if(!f) return; hFilt=f; buzz(); drawHist(); };
 $('hlist').addEventListener('click', e => {
+  if ($('hlist').dataset.swiped) return;
   const qd = e.target.closest('[data-qdel]');
   if (qd) { dequeue(qd.dataset.qdel); buzz(); toast('Foto verworfen'); return; }
   if (e.target.closest('[data-q]')) { toast(navigator.onLine ? 'Wird gerade ausgewertet …' : 'Wird ausgewertet, sobald du online bist'); return; }
@@ -920,7 +970,7 @@ const openSheet = id => {
 };
 const closeSheet = () => { if(!open) return; $(open).classList.remove('show'); $('veil').classList.remove('show'); open = base; base=null; if (open==='hist') drawHist(); syncCam(); };
 const closeAll = () => { if (open) $(open).classList.remove('show'); if (base) $(base).classList.remove('show'); open=base=null; $('veil').classList.remove('show'); syncCam(); };
-$('veil').onclick = () => { if(open==='set'&&!key()) return; closeSheet(); };
+$('veil').onclick = () => { if(open==='set'&&!key()) return; window.wesmalBack(); };
 $('setBack').onclick = () => window.wesmalBack();
 $('gear').onclick = () => openSheet('set');
 window.wesmalBack = () => {

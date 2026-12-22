@@ -1,3 +1,4 @@
 Neu:
-• Ohne Internet scannen: Hast du kein Netz, merkt sich wesmal das Foto und wertet es automatisch aus, sobald du wieder online bist. Das Ergebnis steht dann mit „Neu“ im Verlauf, die Zahl am Verlauf-Knopf zeigt, wie viele es sind
-• Portionsknöpfe im Ergebnis: ½, ¾, 1×, 1½ und 2× rechnen alle Zutaten auf einmal um
+• Verlauf: Einträge nach links wischen zum Löschen, mit „Rückgängig“. Im Ergebnis gibt es außerdem einen Papierkorb-Knopf
+Behoben:
+• Nach einem Foto blieb das alte Bild stehen, wenn man das Ergebnis durch Tippen daneben geschlossen hat. Jetzt kommt die Kamera sofort zurück
