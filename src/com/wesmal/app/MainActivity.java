@@ -394,7 +394,7 @@ public class MainActivity extends Activity {
 
     class Bridge {
         @JavascriptInterface
-        public void copyTemp(String text) { runOnUiThread(() -> copyTemp(text)); }
+        public void copyTemp(String text) { runOnUiThread(() -> MainActivity.this.copyTemp(text)); }
         @JavascriptInterface
         public void copy(String text) {
             runOnUiThread(() -> {
@@ -418,8 +418,7 @@ public class MainActivity extends Activity {
             Intent i = getPackageManager().getLaunchIntentForPackage("com.yazio.android");
             if (i == null) return false;
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            runOnUiThread(() -> { try { startActivity(i); } catch (Exception ignored) {} });
-            return true;
+            try { startActivity(i); return true; } catch (Exception e) { return false; }
         }
         @JavascriptInterface
         public String mediaState() { return MainActivity.this.mediaState(); }
