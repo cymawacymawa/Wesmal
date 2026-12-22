@@ -262,6 +262,13 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
 .usage .mods{margin-top:10px;font-size:13px;color:var(--mute);line-height:1.5}
 .usage .mods i{font-style:normal;color:var(--ink);font-weight:700}
 .usage .lim{margin-top:8px;font-size:13px;color:var(--kcal);font-weight:600}
+.uselink{width:100%;display:flex;align-items:center;gap:10px;background:var(--s2);border-radius:18px;padding:14px 12px 14px 16px;margin:22px 0 18px;text-align:left;font-weight:700}
+.uselink span{flex:1}.uselink b{color:var(--mute);font-weight:600;font-size:14px}.uselink svg{width:18px;height:18px;color:var(--mute)}
+.ubars{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:120px}
+.ubars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:11.5px;color:var(--mute);font-weight:600}
+.ubars i{display:block;width:100%;max-width:26px;border-radius:7px;background:var(--lime);min-height:3px}
+.ubars div.z i{background:var(--s3)}
+.ubars em{font-style:normal;color:var(--ink);font-weight:800;font-size:12px}
 </style>
 </head>
 <body>
@@ -329,6 +336,17 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
     </div>
   </div>
 
+  <div class="sheet set full" id="use" role="dialog" aria-label="Nutzung">
+    <div class="phead"><button class="iconbtn" id="useBack" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><b>Nutzung</b></div>
+    <div class="sc">
+      <h3 style="margin-top:8px">Heute</h3>
+      <div class="usage" id="usage"></div>
+      <h3>Letzte 7 Tage</h3>
+      <div class="usage"><div class="ubars" id="ubars"></div></div>
+      <p class="small">Pro Scan fragt wesmal meist 2 Modelle gleichzeitig, darum gibt es mehr Anfragen als Scans. Das Tageslimit von Google gilt pro Modell und wird jeden Tag um 9 Uhr zurückgesetzt. Dein genaues Limit siehst du in AI Studio.</p>
+    </div>
+  </div>
+
   <div class="sheet set full" id="set" role="dialog" aria-label="Einstellungen">
     <div class="phead"><button class="iconbtn" id="setBack" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><b>Einstellungen</b></div>
     <div class="sc">
@@ -372,8 +390,7 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
       </div>
       <p class="small" id="blurTxt"></p>
       <p class="small">Dein Key bleibt nur auf diesem Handy. Fotos gehen zur Auswertung direkt an Google.</p>
-      <h3>Heute</h3>
-      <div class="usage" id="usage"></div>
+      <button class="uselink" id="useOpen"><span>Nutzung heute</span><b id="useShort"></b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
       <div class="ver"><div><b>wesmal</b> <span id="ver"></span></div><button class="chip" id="chk">Nach Updates suchen</button></div>
       <div class="small" id="updMsg"></div>
       <p class="quote">„Kalorien gibt es nicht“<span>– Sascha Mühle</span></p>
@@ -482,7 +499,7 @@ const startCam = async () => {
 $('vid').addEventListener('playing', () => $('vid').classList.add('on'));
 const stopCam = () => { camWant=false; $('vid').classList.remove('on'); setDigital(1); zoom=1; stream?.getTracks().forEach(t=>t.stop()); stream=null; track=null; torchOn=false; $('torch').classList.remove('on'); };
 let paused=false;
-const syncCam = () => { const want = !paused && !['set','hist'].includes(open) && base!=='hist' && !$('cam').classList.contains('frozen'); if (want) startCam(); else stopCam(); };
+const syncCam = () => { const want = !paused && !['set','hist','use'].includes(open) && base!=='hist' && !$('cam').classList.contains('frozen'); if (want) startCam(); else stopCam(); };
 window.wesmalPause = () => { paused=true; stopCam(); };
 window.wesmalResume = () => { paused=false; syncCam(); warm(); setTimeout(processQueue, 1200); if (open==='pick' && canPick()) drawPick(); };
 
@@ -666,7 +683,10 @@ const API = 'https://generativelanguage.googleapis.com/v1beta/';
 /* ---------- Scan-Zähler: Google setzt das Tageslimit um Mitternacht in Kalifornien zurück (9 Uhr bei uns) ---------- */
 const quotaDay = () => { try { return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(new Date()); } catch { return new Date().toISOString().slice(0,10); } };
 const getUse = () => { let u; try { u = JSON.parse(store.get('usage','null')); } catch {} if (!u || u.day !== quotaDay()) u = {day:quotaDay(), scans:0, req:{}, lim:{}}; return u; };
-const bumpUse = f => { const u = getUse(); f(u); store.set('usage', JSON.stringify(u)); if (open==='set') drawUse(); };
+const bumpUse = f => { const u = getUse(); f(u); store.set('usage', JSON.stringify(u));
+  try { const log = JSON.parse(store.get('usageLog','{}')) || {}; log[u.day] = u.scans; const keep = Object.keys(log).sort().slice(-14); store.set('usageLog', JSON.stringify(Object.fromEntries(keep.map(k=>[k,log[k]])))); } catch {}
+  if (open==='use') drawUse(); if (open==='set') drawUseShort(); };
+const drawUseShort = () => { const u = getUse(); $('useShort').textContent = u.scans + (u.scans===1?' Scan':' Scans'); };
 const countScan = () => bumpUse(u => u.scans++);
 const drawUse = () => {
   const u = getUse(), mods = Object.entries(u.req).sort((a,b)=>b[1]-a[1]), total = mods.reduce((a,m)=>a+m[1],0);
@@ -674,7 +694,14 @@ const drawUse = () => {
   $('usage').innerHTML = `<div class="big"><div><b>${u.scans}</b><span>Scan${u.scans===1?'':'s'}</span></div><div><b>${total}</b><span>Anfragen an Gemini</span></div></div>`
     + (mods.length ? `<div class="mods">${mods.map(([m,n])=>`<i>${esc(m)}</i>: ${n}`).join(' · ')}</div>` : '')
     + (lim.length ? `<div class="lim">Limit erreicht: ${lim.map(([m,t])=>`${esc(m)} um ${esc(t)}`).join(', ')}. wesmal weicht auf andere Modelle aus.</div>` : '')
-    + `<div class="mods">Pro Scan fragt wesmal meist 2 Modelle gleichzeitig, darum gibt es mehr Anfragen als Scans. Das Tageslimit von Google gilt pro Modell und wird jeden Tag um 9 Uhr zurückgesetzt. Dein genaues Limit siehst du in AI Studio.</div>`;
+    ;
+  let log = {}; try { log = JSON.parse(store.get('usageLog','{}')) || {}; } catch {}
+  log[u.day] = u.scans;
+  const days = []; const base = new Date(u.day+'T12:00:00');
+  for (let k=6; k>=0; k--) { const d = new Date(base); d.setDate(base.getDate()-k); days.push(d); }
+  const key = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const vals = days.map(d => +log[key(d)] || 0), mx = Math.max(1, ...vals);
+  $('ubars').innerHTML = days.map((d,k) => `<div class="${vals[k]?'':'z'}"><em>${vals[k]||''}</em><i style="height:${Math.round(vals[k]/mx*78)}%"></i>${k===6?'Heute':d.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','')}</div>`).join('');
 };
 let gmBusy = false;
 const getModels = async (force) => {
@@ -1068,7 +1095,7 @@ $('again').onclick = () => { closeAll(); res=null; curId=null; unfreeze(); };
 
 /* ---------- sheets ---------- */
 let open=null, base=null;
-const FULL = ['set','hist'];
+const FULL = ['set','hist','use'];
 const openSheet = id => {
   if (open && open!==id) {
     if (id==='res' && open==='hist') base='hist';
@@ -1082,8 +1109,11 @@ const closeSheet = () => { if(!open) return; $(open).classList.remove('show'); $
 const closeAll = () => { if (open) $(open).classList.remove('show'); if (base) $(base).classList.remove('show'); open=base=null; $('veil').classList.remove('show'); syncCam(); };
 $('veil').onclick = () => { if(open==='set'&&!key()) return; window.wesmalBack(); };
 $('setBack').onclick = () => window.wesmalBack();
+$('useOpen').onclick = () => { buzz(); openSheet('use'); drawUse(); };
+$('useBack').onclick = () => window.wesmalBack();
 $('gear').onclick = () => openSheet('set');
 window.wesmalBack = () => {
+  if (open==='use') { closeSheet(); openSheet('set'); return true; }
   if (left && !busy && !open) { backToRes(); return true; }
   if (open==='set' && key()) { closeSheet(); if(res&&img) openSheet('res'); return true; }
   if (open==='upd') { closeSheet(); if(res&&img) openSheet('res'); return true; }
@@ -1111,7 +1141,7 @@ const fillSet = () => { $('key').value=key(); $('keyMsg').textContent=''; $('fmt
     + (gotFps ? ` Zuletzt lief die Kamera mit ${gotFps} fps.` : '') + (fps===60 && gotFps && gotFps<50 ? ' Dein Handy schafft im Browser-Kamerabild offenbar keine 60 fps.' : '');
   $('drinkSet').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',(c.dataset.d2==='on')===drinkOn));
   $('drinkTxt').textContent = drinkOn ? 'Auf dem Kamerabild gibt es den Modus „Getränk“: Glas, Flasche oder Dose fotografieren, wesmal schätzt die Menge in ml und erkennt z. B. Cola oder Cola Zero.' : 'Zeigt einen zusätzlichen Modus „Getränk“ auf dem Kamerabild.';
-  drawUse();
+  drawUseShort();
   $('blur').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',(c.dataset.b==='on')===blurOn));
   $('blurTxt').textContent = blurOn ? 'Warnt, wenn ein Foto unscharf oder sehr dunkel ist. Der Scan läuft trotzdem weiter.' : 'Keine Warnung bei unscharfen Fotos. wesmal schickt trotzdem immer das schärfste Bild der Serie.';
   $('spdTxt').textContent = spd==='turbo' ? 'Nimmt immer die erste Antwort, auch vom schnellen Lite-Modell. Am schnellsten, manchmal etwas ungenauer.' : 'Wartet kurz auf das genauere Modell, nimmt sonst die schnelle Antwort.'; };
