@@ -46,6 +46,8 @@ svg{display:block}
 .seg{display:flex;background:rgba(0,0,0,.6);border-radius:99px;padding:4px;position:relative}
 .seg button{position:relative;z-index:1;height:40px;padding:0 20px;font-weight:700;font-size:14px;color:rgba(255,255,255,.75);border-radius:99px;transition:color .25s}
 .seg button[aria-pressed=true]{color:#111}
+.seg button[hidden]{display:none}
+.seg.three button{padding:0 16px}
 .seg .pill{position:absolute;top:4px;bottom:4px;border-radius:99px;background:var(--lime);transition:left .3s cubic-bezier(.3,1.3,.5,1),width .3s}
 .ctrls{display:grid;grid-template-columns:56px 1fr 56px;align-items:center;width:100%;max-width:360px}
 .ctrls .iconbtn{width:56px;height:56px}
@@ -276,7 +278,7 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
   <div class="warn" id="warn" role="alert"><span><i>⚠</i> <span id="warnT">Foto wirkt unscharf</span></span><button id="retake">Nochmal</button></div>
   <div class="warn" id="leftBar" role="status"><span>Fotografiere jetzt die Reste</span><button id="leftX" aria-label="Reste abziehen abbrechen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="bottom">
-    <div class="seg" id="seg"><div class="pill" id="pill"></div><button data-m="meal" aria-pressed="true">Mahlzeit</button><button data-m="label" aria-pressed="false">Nährwerttabelle</button></div>
+    <div class="seg" id="seg"><div class="pill" id="pill"></div><button data-m="meal" aria-pressed="true">Mahlzeit</button><button data-m="drink" aria-pressed="false" id="segDrink" hidden>Getränk</button><button data-m="label" aria-pressed="false" id="segLabel">Nährwerttabelle</button></div>
     <div class="ctrls">
       <button class="iconbtn" id="gal" aria-label="Foto aus Galerie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg></button>
       <button class="shutter" id="shoot" aria-label="Foto aufnehmen"><span></span></button>
@@ -298,7 +300,7 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
       <h3>Portion</h3>
       <div class="portions" id="portions"><button class="chip" data-pf=".5">½</button><button class="chip" data-pf=".75">¾</button><button class="chip" data-pf="1">1×</button><button class="chip" data-pf="1.5">1½</button><button class="chip" data-pf="2">2×</button></div>
       <button class="chip lefto" id="leftBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><path d="M9 13.5h6"/></svg>Reste fotografieren &amp; abziehen</button>
-      <h3>Zutaten · Menge anpassen</h3>
+      <h3 id="itemsH">Zutaten · Menge anpassen</h3>
       <div class="items" id="items"></div>
       <div class="fix" id="fixRow"><input id="fix" placeholder="Korrektur, z. B. „2 Eier, ohne Soße“" enterkeyhint="send"><button id="fixGo" aria-label="Neu berechnen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
       <div class="note" id="note"></div>
@@ -350,6 +352,12 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
         <button class="chip" data-fps="60" aria-pressed="false">60 fps</button>
       </div>
       <p class="small" id="fpsTxt"></p>
+      <h3>Getränke-Modus</h3>
+      <div class="row2" id="drinkSet">
+        <button class="chip" data-d2="on" aria-pressed="false">An</button>
+        <button class="chip" data-d2="off" aria-pressed="true">Aus</button>
+      </div>
+      <p class="small" id="drinkTxt"></p>
       <h3>Unschärfe-Warnung</h3>
       <div class="row2" id="blur">
         <button class="chip" data-b="on" aria-pressed="true">An</button>
@@ -411,7 +419,7 @@ const de = n => r1(n).toLocaleString('de-DE');
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const buzz = () => { try { A ? A.haptic() : navigator.vibrate?.(12); } catch {} };
 
-let mode='meal', stream=null, track=null, torchOn=false, img=null, res=null, busy=false, fmt=store.get('fmt2','yazio'), spd=store.get('spd','bal'), blurOn=store.get('blur','on')!=='off', fps=+store.get('fps','30')||30, gotFps=0;
+let mode='meal', stream=null, track=null, torchOn=false, img=null, res=null, busy=false, fmt=store.get('fmt2','yazio'), spd=store.get('spd','bal'), blurOn=store.get('blur','on')!=='off', drinkOn=store.get('drink','off')==='on', fps=+store.get('fps','30')||30, gotFps=0;
 
 /* ---------- toast & status ---------- */
 let tt;
@@ -427,6 +435,13 @@ const copy = (text,label) => {
 
 /* ---------- mode switch ---------- */
 const placePill = () => { const b=$('seg').querySelector('[aria-pressed=true]'); $('pill').style.left=b.offsetLeft+'px'; $('pill').style.width=b.offsetWidth+'px'; };
+const drawSeg = () => {
+  $('segDrink').hidden = !drinkOn; $('seg').classList.toggle('three', drinkOn);
+  $('segLabel').textContent = drinkOn ? 'Nährwerte' : 'Nährwerttabelle';
+  if (!drinkOn && mode==='drink') mode='meal';
+  $('seg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
+  requestAnimationFrame(placePill);
+};
 $('seg').onclick = e => {
   const m=e.target.dataset.m; if(!m||busy) return;
   mode=m; buzz();
@@ -666,7 +681,9 @@ const SCHEMA = `Antworte NUR mit kompaktem JSON ohne Leerzeichen:
 {"gericht":"kurzer deutscher Name","items":[{"name":"Lebensmittel","g":Gramm,"kcal":Zahl,"p":Eiweiß_g,"kh":Kohlenhydrate_g,"f":Fett_g}],"sicherheit":"hoch"|"mittel"|"niedrig","hinweis":"höchstens 10 Wörter auf Deutsch"}
 Die Nährwerte jedes Eintrags gelten für genau dessen Grammzahl (nicht pro 100 g). Nur Zahlen ohne Einheit, ganze Zahlen genügen. Ist kein Essen und keine Nährwerttabelle zu sehen: "items":[] und Grund im hinweis.`;
 const prompt = (fix,prev,md=mode) => {
-  let s = md==='meal'
+  let s = md==='drink'
+    ? 'Du bist Ernährungsexperte. Erkenne das Getränk auf dem Foto (Glas, Tasse, Flasche, Dose, Becher). Schätze die getrunkene Menge in ml anhand der Gefäßgröße und des Füllstands; bei geschlossenen Dosen oder Flaschen die aufgedruckte Größe. Erkenne Marke und Sorte, wenn möglich, und achte besonders auf Zero, Light oder zuckerfrei (z. B. „Coca-Cola Zero“, „Apfelschorle“, „Latte Macchiato mit Vollmilch“). gericht = Name des Getränks. Ein Eintrag pro Getränk, Kaffee- oder Mixgetränke nicht in Zutaten zerlegen. ACHTUNG: Im Feld g steht hier die Menge in ml, die Nährwerte gelten für genau diese Menge.'
+    : md==='meal'
     ? 'Du bist Ernährungsexperte. Erkenne auf dem Foto jede Komponente der Mahlzeit einzeln (z. B. Reis, Hähnchen, Soße, Öl), schätze eine realistische Portion in Gramm und die Nährwerte dafür. Nutze Teller, Besteck oder Hände als Größenhinweis. Denk an verstecktes Fett wie Bratöl, Butter oder Dressing. gericht = beschreibender Name des ganzen Gerichts (z. B. „Steak mit gekochten Eiern“). name jeder Zutat kurz mit Zubereitungsart und ohne Kommas (z. B. „Rinderhüftsteak gebraten“, „Eier gekocht“).'
     : 'Lies die Nährwerttabelle bzw. Verpackung auf dem Foto exakt ab. Gib genau einen Eintrag zurück. gericht = Produktname mit Marke, falls erkennbar (z. B. „Kölln Knusper Schoko Müsli“). name = derselbe Produktname, gramm = 100, Werte pro 100 g bzw. 100 ml. Nennt der Nutzer eine gegessene Menge, rechne darauf um.';
   s += '\n\n'+SCHEMA;
@@ -697,7 +714,7 @@ const callGemini = async (text, photo=img, md=mode, bg=false) => {
       const gen = {responseMimeType:'application/json',temperature:.2,maxOutputTokens:1024};
       const th = thinkCfg(model);
       if (extra && th) gen.thinkingConfig = th;
-      if (extra && md==='meal') gen.mediaResolution = 'MEDIA_RESOLUTION_MEDIUM';
+      if (extra && md!=='label') gen.mediaResolution = 'MEDIA_RESOLUTION_MEDIUM';
       let r, j;
       try {
         r = await fetch(API+'models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key()},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:gen}),signal:ac.signal});
@@ -801,7 +818,7 @@ const drawHist = () => {
     const dn = hFilt==='fav' ? '' : dayName(h.at);
     if (dn && dn!==day) { day=dn; html += `<div class="hday">${esc(dn)}</div>`; }
     const t = new Date(h.at).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
-    const pic = h.thumb && /^data:image\/jpeg;base64,/.test(h.thumb) ? `<img src="${h.thumb}" alt="">` : `<div class="ph">${h.mode==='label'?'100 g':'—'}</div>`;
+    const pic = h.thumb && /^data:image\/jpeg;base64,/.test(h.thumb) ? `<img src="${h.thumb}" alt="">` : `<div class="ph">${h.mode==='label'?'100 g':h.mode==='drink'?'ml':'—'}</div>`;
     html += `<div class="hwrap"><div class="del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></div><div class="hrow" data-id="${esc(h.id)}" role="button" tabindex="0">${pic}<div><div class="t">${esc(h.data?.gericht||'Mahlzeit')}${h.unseen?'<span class="new">Neu</span>':''}</div><div class="d">${esc(hFilt==='fav'?dayName(h.at)+', '+t:t)} · ${(h.data?.items||[]).length} Zutat${(h.data?.items||[]).length===1?'':'en'}</div></div><div class="k">${esc(r0(h.data?.kcal))}<small>kcal</small></div><button class="star${h.fav?' on':''}" data-star="${esc(h.id)}" aria-label="Favorit">${'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>'}</button></div></div>`;
   }
   $('hlist').innerHTML = (list.length ? '<div class="hhint">Zum Löschen nach links wischen</div>' : '') + html;
@@ -888,7 +905,7 @@ setInterval(() => { if (queue.length && !busy && document.visibilityState==='vis
 
 const analyze = async (fix) => {
   busy=true; $('app').classList.add('busy'); buzz();
-  status(fix ? 'Wird korrigiert …' : (mode==='meal'?'Erkenne Essen …':'Lese Nährwerte …'));
+  status(fix ? 'Wird korrigiert …' : (mode==='meal'?'Erkenne Essen …':mode==='drink'?'Erkenne Getränk …':'Lese Nährwerte …'));
   try {
     if (!fix && !navigator.onLine) throw Object.assign(new TypeError('offline'),{net:true});
     const v = await callGemini(prompt(fix, fix?raw():null));
@@ -961,14 +978,15 @@ const update = (anim) => {
   if (curId) recordEdit();
   res.items.forEach((i,n)=>{const el=document.querySelector(`[data-mm="${n}"]`); if(el){const v=val(i); el.innerHTML=`<b>${r0(v.kcal)} kcal</b> · E ${esc(de(v.p))} · K ${esc(de(v.c))} · F ${esc(de(v.f))}`;}});
 };
+const unit = () => res?.mode==='drink' ? 'ml' : 'g';
 const drawPf = () => $('portions').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed', +c.dataset.pf===(res.pf||1)));
 const render = (anim) => {
-  drawPf(); $('leftBtn').hidden = res.mode==='label';
+  drawPf(); $('itemsH').textContent = res.mode==='drink' ? 'Menge anpassen' : 'Zutaten · Menge anpassen'; $('leftBtn').hidden = res.mode!=='meal' && !!res.mode;
   $('dish').textContent=res.dish; $('dish').classList.toggle('long', res.dish.length>32);
   $('conf').textContent=res.conf?('Sicherheit '+res.conf):''; $('conf').className='conf '+res.conf; $('conf').style.display=res.conf?'':'none';
   $('note').textContent=res.note;
   $('fixRow').hidden = !img;
-  $('items').innerHTML=res.items.map((i,n)=>`<div class="it${i.on?'':' gone'}" data-n="${n}"><div><div class="nm">${esc(i.name)}</div><div class="mm" data-mm="${n}"></div></div><div class="step"><button data-d="-1" aria-label="weniger">−</button><input type="number" inputmode="numeric" value="${r0(i.g)}" data-g="${n}" aria-label="Gramm"><em>g</em><button data-d="1" aria-label="mehr">+</button></div></div>`).join('');
+  $('items').innerHTML=res.items.map((i,n)=>`<div class="it${i.on?'':' gone'}" data-n="${n}"><div><div class="nm">${esc(i.name)}</div><div class="mm" data-mm="${n}"></div></div><div class="step"><button data-d="-1" aria-label="weniger">−</button><input type="number" inputmode="numeric" value="${r0(i.g)}" data-g="${n}" aria-label="Menge"><em>${unit()}</em><button data-d="1" aria-label="mehr">+</button></div></div>`).join('');
   update(anim);
 };
 $('items').addEventListener('click',e=>{
@@ -1001,9 +1019,10 @@ const fullText = () => {
         return `${dish}: ${r0(i.g)} g${same?'':' '+nm(i.name)} (pro 100 g: ${r0(i.b.kcal*k)} kcal, ${de(i.b.p*k)} g Eiweiß, ${de(i.b.c*k)} g Kohlenhydrate, ${de(i.b.f*k)} g Fett)`;
       }).join('\n');
     }
-    return `${dish}: ${on.map(i=>`${r0(i.g)} g ${nm(i.name)}`).join(', ')}`;
+    if (res.mode==='drink' && on.length===1 && nm(on[0].name).toLowerCase()===dish.toLowerCase()) return `${dish}: ${r0(on[0].g)} ml`;
+    return `${dish}: ${on.map(i=>`${r0(i.g)} ${unit()} ${nm(i.name)}`).join(', ')}`;
   }
-  return `${res.dish}\n${on.map(i=>{const v=val(i);return `• ${i.name} (${r0(i.g)} g): ${r0(v.kcal)} kcal, E ${de(v.p)} g, K ${de(v.c)} g, F ${de(v.f)} g`}).join('\n')}\n\nGesamt: ${total}`;
+  return `${res.dish}\n${on.map(i=>{const v=val(i);return `• ${i.name} (${r0(i.g)} ${unit()}): ${r0(v.kcal)} kcal, E ${de(v.p)} g, K ${de(v.c)} g, F ${de(v.f)} g`}).join('\n')}\n\nGesamt: ${total}`;
 };
 $('copyAll').onclick = () => {
   const txt = fullText(); buzz();
@@ -1065,12 +1084,15 @@ const fillSet = () => { $('key').value=key(); $('keyMsg').textContent=''; $('fmt
   $('fps').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',+c.dataset.fps===fps));
   $('fpsTxt').textContent = (fps===60 ? 'Flüssigeres Kamerabild, braucht aber mehr Leistung und Akku. Laggt es, stell zurück auf 30.' : 'Spart Leistung und Akku, gut für schwächere Handys.')
     + (gotFps ? ` Zuletzt lief die Kamera mit ${gotFps} fps.` : '') + (fps===60 && gotFps && gotFps<50 ? ' Dein Handy schafft im Browser-Kamerabild offenbar keine 60 fps.' : '');
+  $('drinkSet').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',(c.dataset.d2==='on')===drinkOn));
+  $('drinkTxt').textContent = drinkOn ? 'Auf dem Kamerabild gibt es den Modus „Getränk“: Glas, Flasche oder Dose fotografieren, wesmal schätzt die Menge in ml und erkennt z. B. Cola oder Cola Zero.' : 'Zeigt einen zusätzlichen Modus „Getränk“ auf dem Kamerabild.';
   $('blur').querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',(c.dataset.b==='on')===blurOn));
   $('blurTxt').textContent = blurOn ? 'Warnt, wenn ein Foto unscharf oder sehr dunkel ist. Der Scan läuft trotzdem weiter.' : 'Keine Warnung bei unscharfen Fotos. wesmal schickt trotzdem immer das schärfste Bild der Serie.';
   $('spdTxt').textContent = spd==='turbo' ? 'Nimmt immer die erste Antwort, auch vom schnellen Lite-Modell. Am schnellsten, manchmal etwas ungenauer.' : 'Wartet kurz auf das genauere Modell, nimmt sonst die schnelle Antwort.'; };
 $('aistudio').onclick = e => { e.preventDefault(); const u='https://aistudio.google.com/apikey'; A ? A.open(u) : window.open(u); };
 $('paste').onclick = async () => { try { const t=await navigator.clipboard.readText(); if(t) $('key').value=t.trim(); } catch { $('key').focus(); toast('Lange tippen → Einfügen'); } };
 $('fps').onclick = e => { const v=+e.target.dataset.fps; if(!v) return; fps=v; store.set('fps',String(v)); stopCam(); gotFps=0; fillSet(); };
+$('drinkSet').onclick = e => { const v=e.target.dataset.d2; if(!v) return; drinkOn = v==='on'; store.set('drink',v); drawSeg(); fillSet(); };
 $('blur').onclick = e => { const v=e.target.dataset.b; if(!v) return; blurOn = v==='on'; store.set('blur',v); if(!blurOn) hideWarn(); fillSet(); };
 $('spd').onclick = e => { const v=e.target.dataset.s; if(!v) return; spd=v; store.set('spd',v); fillSet(); };
 $('fmt').onclick = e => { const f=e.target.dataset.f; if(!f) return; fmt=f; store.set('fmt2',f); fillSet(); };
@@ -1141,7 +1163,7 @@ if (A && REPO.indexOf('__')<0 && Date.now()-(+store.get('updCheck','0'))>6*3600e
 window.wesmalInsets = top => document.documentElement.style.setProperty('--st', (+top||0)+'px');
 
 /* ---------- boot ---------- */
-requestAnimationFrame(placePill);
+drawSeg();
 addEventListener('resize',placePill);
 document.fonts?.ready.then(placePill);
 if (!key()) openSheet('set'); else { syncCam(); warm(); getModels(); }
