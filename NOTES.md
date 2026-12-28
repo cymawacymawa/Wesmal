@@ -1,5 +1,5 @@
 Neu:
-• Streaks 🔥 Oben auf dem Kamerabildschirm siehst du, wie viele Tage am Stück du gescannt hast. Die Flamme ist grau, solange du heute noch nichts gescannt hast
-• Neue Seite „Streak & Freunde“ mit deinen letzten 7 Tagen und deiner längsten Streak
-• Beim ersten Scan des Tages kommt eine Streak-Meldung
-• Freunde kommen mit dem nächsten Update
+• Freunde 👥 Unter „Streak & Freunde“ bekommst du einen Code. Schick ihn deinen Freunden, und ihr seht eure Streaks in einer Rangliste
+• Du kannst deinen Namen ändern und Freunde wieder entfernen. Geteilt werden nur Name, Streak und Scans heute
+Behoben:
+• Fotos aus der Galerie wurden beim Scannen komisch reingezoomt. Jetzt siehst du das ganze Bild

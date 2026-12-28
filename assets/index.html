@@ -21,6 +21,9 @@ svg{display:block}
 .cam video,.cam img.frozen{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cam video{opacity:0;transition:opacity .2s}.cam video.on{opacity:1}
 .cam img.frozen{display:none}
+.fzbg{display:none;position:absolute;inset:-40px;background:center/cover no-repeat;filter:blur(28px) brightness(.45);transform:translateZ(0)}
+.cam.frozen.gal .fzbg{display:block}
+.cam.gal img.frozen{object-fit:contain}
 .cam.frozen img.frozen{display:block}
 .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55) 0,rgba(0,0,0,0) 22%,rgba(0,0,0,0) 58%,rgba(0,0,0,.8) 100%);pointer-events:none}
 .top{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:calc(14px + var(--st,0px)) 18px 14px;z-index:3}
@@ -379,6 +382,7 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
 <div class="app" id="app">
   <div class="cam" id="cam">
     <video id="vid" playsinline muted autoplay poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
+    <div class="fzbg" id="fzbg"></div>
     <img class="frozen" id="frozen" alt="">
     <div class="nocam" id="nocam"><div><b>Kamera nicht verfügbar</b>Erlaube den Kamerazugriff in den Einstellungen oder wähle ein Foto aus der Galerie.</div></div>
   </div>
@@ -753,8 +757,8 @@ $('shoot').onclick = async () => {
       if (q && (!bq || q.sharp > bq.sharp)) { best = c; bq = q; }
     }
     const photo = best.toDataURL('image/jpeg',jpgQ());
-    if (left) { freeze(photo); runLeft(photo); return; }
-    img = photo; freeze(img); analyze(); checkPhoto(best,bq);
+    if (left) { freeze(photo, false); runLeft(photo); return; }
+    img = photo; freeze(img, false); analyze(); checkPhoto(best,bq);
   } finally { shooting = false; }
 };
 /* Eigene Fotoauswahl: letzte Fotos als Raster direkt in der App (wie bei Discord), statt Androids Auswahl */
@@ -791,11 +795,11 @@ window.wesmalMedia = () => { if (open==='pick') drawPick(); };
 $('pAllow').onclick = () => A.askMedia();
 const sysPick = e => { e && e.preventDefault(); closeSheet(); $('file').click(); };
 $('pickSys').onclick = sysPick; $('pSys2').onclick = sysPick;
-const usePhoto = im => { const c=sendCanvas(im,im.naturalWidth,im.naturalHeight), photo=c.toDataURL('image/jpeg',jpgQ()); if (left) { freeze(photo); runLeft(photo); return; } img=photo; freeze(img); analyze(); checkPhoto(c); };
+const usePhoto = im => { const c=sendCanvas(im,im.naturalWidth,im.naturalHeight), photo=c.toDataURL('image/jpeg',jpgQ()); if (left) { freeze(photo, true); runLeft(photo); return; } img=photo; freeze(img, true); analyze(); checkPhoto(c); };
 const pickPhoto = (id, th) => {
   if (busy) return;
   buzz(); closeSheet();
-  if (th && th.complete && th.naturalWidth) freeze(th.src); // sofort das Vorschaubild zeigen
+  if (th && th.complete && th.naturalWidth) freeze(th.src, true); // sofort das Vorschaubild zeigen
   const im = new Image();
   im.onload = () => usePhoto(im);
   im.onerror = () => { toast('Bild konnte nicht geöffnet werden',1); if (!busy) unfreeze(); };
@@ -809,7 +813,8 @@ $('file').onchange = e => {
   im.onerror=()=>{ URL.revokeObjectURL(u); toast('Bild konnte nicht geöffnet werden',1); };
   im.src=u;
 };
-const freeze = src => { $('frozen').src=src; $('cam').classList.add('frozen'); stopCam(); };
+let frGal = false;
+const freeze = (src, gal = frGal) => { frGal = gal; $('frozen').src=src; $('cam').classList.toggle('gal', gal); $('fzbg').style.backgroundImage = gal ? `url("${src}")` : ''; $('cam').classList.add('frozen'); stopCam(); };
 const unfreeze = () => { $('cam').classList.remove('frozen'); img=null; syncCam(); warm(); };
 
 /* ---------- Gemini ---------- */
@@ -1423,7 +1428,7 @@ document.addEventListener('focusin', e => { if (/^(INPUT|TEXTAREA)$/.test(e.targ
 window.addEventListener('resize', keepVisible);
 
 /* ---------- Streak & Freunde ---------- */
-const SB = { url: '__SB_URL__', key: '__SB_KEY__' };
+const SB = { url: 'https://xtbhodfapafhkkaqlirw.supabase.co', key: 'sb_publishable_MVvAKFmWpHheXW3SxFqjzg_81MruGZN' };
 const sbOn = () => /^https:\/\//.test(SB.url) && SB.key.length > 20;
 const dkey = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dayShift = (k, n) => { const d = new Date(k+'T12:00:00'); d.setDate(d.getDate()+n); return dkey(d); };
