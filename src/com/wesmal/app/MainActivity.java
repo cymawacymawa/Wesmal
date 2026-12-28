@@ -454,6 +454,17 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface
+        public void share(String text) {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Intent.ACTION_SEND);
+                    i.setType("text/plain");
+                    i.putExtra(Intent.EXTRA_TEXT, text);
+                    startActivity(Intent.createChooser(i, "Code teilen"));
+                } catch (Exception ignored) {}
+            });
+        }
+        @JavascriptInterface
         public void open(String url) {
             if (url == null || !url.startsWith("https://")) return;
             runOnUiThread(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url))); } catch (Exception ignored) {} });

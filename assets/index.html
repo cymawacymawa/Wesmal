@@ -320,6 +320,59 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
 .umod b small.r{background:rgba(255,107,74,.2);color:#ffb3a3}
 .uhint{margin-top:14px;padding-top:14px;border-top:1px solid var(--s3);font-size:12.5px;line-height:1.45;color:var(--mute)}
 .uhint button{display:block;margin-top:10px;height:36px;padding:0 14px;border-radius:99px;background:var(--s3);color:var(--ink);font-weight:700;font-size:13px}
+.streakbtn{height:44px;padding:0 13px 0 10px;border-radius:22px;display:flex;align-items:center;gap:4px;background:rgba(30,28,36,.55);font-weight:900;font-size:16px}
+.streakbtn i{font-style:normal;font-size:19px;filter:grayscale(1);opacity:.55;transition:.3s}
+.streakbtn.on i{filter:none;opacity:1}
+.streakbtn.on{background:linear-gradient(135deg,rgba(255,140,40,.32),rgba(255,70,60,.22));box-shadow:inset 0 0 0 1px rgba(255,160,60,.35)}
+.streakbtn.pop i{animation:spop .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes spop{0%{transform:scale(.6)}50%{transform:scale(1.5) rotate(-8deg)}100%{transform:none}}
+.shero{position:relative;text-align:center;padding:18px 0 22px;margin:0 -20px;overflow:hidden}
+.shero:before{content:"";position:absolute;left:50%;top:-40px;width:360px;height:300px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(255,120,40,.35),transparent);pointer-events:none}
+.shero.off:before{background:radial-gradient(closest-side,rgba(150,140,170,.16),transparent)}
+.sflame{position:relative;font-size:84px;line-height:1;height:96px}
+.sflame span{display:inline-block;animation:flick 2.2s ease-in-out infinite;transform-origin:50% 90%;filter:drop-shadow(0 8px 30px rgba(255,110,40,.6))}
+.shero.off .sflame span{filter:grayscale(1);opacity:.4;animation:none}
+@keyframes flick{0%,100%{transform:scale(1) rotate(0)}30%{transform:scale(1.06,1.1) rotate(-2deg)}60%{transform:scale(.97,1.03) rotate(2deg)}}
+.shero>b{position:relative;display:block;font-size:76px;font-weight:900;letter-spacing:-.05em;line-height:1;margin-top:4px;background:linear-gradient(180deg,#fff,#ffc58a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.shero.off>b{background:linear-gradient(180deg,#fff,#9a94a6);-webkit-background-clip:text;background-clip:text}
+.slbl{position:relative;font-weight:800;color:var(--mute);margin-top:2px}
+.sstate{position:relative;display:inline-block;max-width:calc(100% - 56px);margin-top:14px;padding:8px 14px;border-radius:99px;font-size:13.5px;font-weight:700;background:rgba(200,245,96,.13);color:var(--lime)}
+.sstate.risk{background:rgba(255,140,40,.15);color:#ffb070}
+.sweek{position:relative;display:flex;justify-content:center;gap:8px;margin-top:18px}
+.sweek div{width:38px;text-align:center;font-size:11.5px;font-weight:700;color:var(--mute)}
+.sweek div i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--s2);font-style:normal;font-size:18px;margin-bottom:5px}
+.sweek div.y i{background:linear-gradient(135deg,#ff9a3c,#ff5a3c);box-shadow:0 4px 16px rgba(255,100,50,.35)}
+.sweek div.t{color:var(--ink)}
+.sweek div.t i{box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
+.sweek div.t.y i{box-shadow:0 4px 16px rgba(255,100,50,.35),inset 0 0 0 2px rgba(255,255,255,.5)}
+.sbest{position:relative;margin-top:14px;font-size:13px;font-weight:700;color:var(--mute)}
+.fcode{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,var(--s2),var(--s1));border:1px solid rgba(255,255,255,.06);border-radius:20px;padding:14px 14px 14px 18px}
+.fcode div{flex:1}.fcode small{display:block;font-size:12px;font-weight:700;color:var(--mute)}
+.fcode b{font-size:26px;font-weight:900;letter-spacing:.14em;font-family:ui-monospace,monospace}
+.fcode button,.fadd button{height:44px;padding:0 16px;border-radius:14px;background:var(--lime);color:#111;font-weight:800;font-size:14px}
+.fadd{display:flex;gap:8px;margin-top:10px}
+.fadd input{flex:1;min-width:0;height:50px;border-radius:16px;background:var(--s2);padding:0 16px;font-size:17px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;outline:none}
+.fadd input::placeholder{letter-spacing:0;text-transform:none;font-weight:600}
+.fadd button{height:50px}
+.flist{display:flex;flex-direction:column;gap:8px}
+.fr{display:flex;align-items:center;gap:12px;background:var(--s2);border-radius:18px;padding:12px 12px 12px 12px;opacity:0;animation:uin .45s cubic-bezier(.2,1,.3,1) forwards}
+.fr .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:18px;color:#111;flex:none}
+.fr .rk{width:18px;text-align:center;font-weight:900;color:var(--mute);font-size:14px;flex:none}
+.fr .nm{flex:1;min-width:0}
+.fr .nm b{display:block;font-size:16px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fr .nm span{font-size:12.5px;font-weight:600;color:var(--mute)}
+.fr .nm span.ok{color:var(--lime)}.fr .nm span.risk{color:#ffb070}
+.fr .st{font-weight:900;font-size:19px;white-space:nowrap}
+.fr .st.off{filter:grayscale(1);opacity:.5}
+.fr.me{background:linear-gradient(135deg,rgba(200,245,96,.14),var(--s2));box-shadow:inset 0 0 0 1px rgba(200,245,96,.25)}
+.fr .x{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--mute);flex:none}
+.fr .x svg{width:16px;height:16px}
+.fempty{text-align:center;padding:22px 10px;color:var(--mute);font-size:14px;line-height:1.45;background:var(--s2);border-radius:18px}
+.fempty b{display:block;font-size:30px;margin-bottom:6px}
+.fname{display:flex;gap:8px;margin-top:10px}
+.fname input{flex:1;min-width:0;height:46px;border-radius:14px;background:var(--s2);padding:0 14px;font-size:16px;font-weight:700;outline:none}
+.fname button{height:46px;padding:0 14px;border-radius:14px;background:var(--s3);font-weight:700;font-size:14px}
+.fnote{font-size:12.5px;color:var(--mute);margin-top:16px;line-height:1.45}
 </style>
 </head>
 <body>
@@ -333,7 +386,7 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
   <div class="top">
     <button class="iconbtn cancel" id="cancel" aria-label="Scan abbrechen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="logo">wesmal<i>.</i></div>
-    <div class="topr"><button class="iconbtn" id="histBtn" aria-label="Verlauf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg><span class="badge" id="badge"></span></button>
+    <div class="topr"><button class="streakbtn" id="frBtn" aria-label="Streak und Freunde"><i>🔥</i><b id="stN">0</b></button><button class="iconbtn" id="histBtn" aria-label="Verlauf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg><span class="badge" id="badge"></span></button>
     <button class="iconbtn" id="gear" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   </div>
   <div class="ring" id="ring"></div>
@@ -384,6 +437,21 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
         <button class="chip" data-h="fav" aria-pressed="false">★ Favoriten</button>
       </div>
       <div class="hlist" id="hlist"></div>
+    </div>
+  </div>
+
+  <div class="sheet set full" id="fr" role="dialog" aria-label="Streak und Freunde">
+    <div class="phead"><button class="iconbtn" id="frBack" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><b>Streak &amp; Freunde</b></div>
+    <div class="sc">
+      <div class="shero" id="sHero">
+        <div class="sflame"><span>🔥</span></div>
+        <b id="sNum">0</b>
+        <div class="slbl" id="sLbl">Tage am Stück</div>
+        <div class="sstate" id="sState"></div>
+        <div class="sweek" id="sWeek"></div>
+        <div class="sbest" id="sBest"></div>
+      </div>
+      <div id="frBox"></div>
     </div>
   </div>
 
@@ -567,7 +635,7 @@ const startCam = async () => {
 $('vid').addEventListener('playing', () => $('vid').classList.add('on'));
 const stopCam = () => { camWant=false; $('vid').classList.remove('on'); setDigital(1); zoom=1; stream?.getTracks().forEach(t=>t.stop()); stream=null; track=null; torchOn=false; $('torch').classList.remove('on'); };
 let paused=false;
-const syncCam = () => { const want = !paused && !['set','hist','use'].includes(open) && base!=='hist' && !$('cam').classList.contains('frozen'); if (want) startCam(); else stopCam(); };
+const syncCam = () => { const want = !paused && !['set','hist','use','fr'].includes(open) && base!=='hist' && !$('cam').classList.contains('frozen'); if (want) startCam(); else stopCam(); };
 window.wesmalPause = () => { paused=true; stopCam(); };
 window.wesmalResume = () => { paused=false; syncCam(); warm(); setTimeout(processQueue, 1200); if (open==='pick' && canPick()) drawPick(); };
 
@@ -755,7 +823,7 @@ const bumpUse = f => { const u = getUse(); f(u); store.set('usage', JSON.stringi
   try { const log = JSON.parse(store.get('usageLog','{}')) || {}; log[u.day] = u.scans; const keep = Object.keys(log).sort().slice(-14); store.set('usageLog', JSON.stringify(Object.fromEntries(keep.map(k=>[k,log[k]])))); } catch {}
   if (open==='use') drawUse(); if (open==='set') drawUseShort(); };
 const drawUseShort = () => { const u = getUse(); $('useShort').textContent = u.scans + (u.scans===1?' Scan':' Scans'); };
-const countScan = () => bumpUse(u => u.scans++);
+const countScan = () => { bumpUse(u => u.scans++); markScanDay(); };
 const quotaDayOf = ts => { try { return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles'}).format(new Date(ts)); } catch { return new Date(ts).toISOString().slice(0,10); } };
 let uTimer = null;
 /* Genaues Limit: steht in Googles 429-Antwort (QuotaFailure → quotaValue), wird dauerhaft gemerkt */
@@ -790,7 +858,7 @@ const drawUse = () => {
   const base = new Date(u.day+'T12:00:00'), key = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   const back = n => { const d = new Date(base); d.setDate(base.getDate()-n); return d; };
   const days = [6,5,4,3,2,1,0].map(back), vals = days.map(d => dayVal(key(d)));
-  let streak = 0; for (let n = (u.scans ? 0 : 1); n < 400; n++) { if (dayVal(key(back(n))) > 0) streak++; else break; }
+  const streak = streakInfo().streak;
   const allKeys = new Set([...Object.keys(log), ...Object.keys(fromHist), u.day]);
   const best = Math.max(0, ...[...allKeys].map(dayVal));
   const avg = vals.reduce((a,b)=>a+b,0)/7;
@@ -1219,7 +1287,7 @@ $('again').onclick = () => { closeAll(); res=null; curId=null; unfreeze(); };
 
 /* ---------- sheets ---------- */
 let open=null, base=null;
-const FULL = ['set','hist','use'];
+const FULL = ['set','hist','use','fr'];
 const openSheet = id => {
   if (open && open!==id) {
     if (id==='res' && open==='hist') base='hist';
@@ -1238,6 +1306,7 @@ $('useBack').onclick = () => window.wesmalBack();
 $('gear').onclick = () => openSheet('set');
 window.wesmalBack = () => {
   if (open==='use') { closeSheet(); openSheet('set'); return true; }
+  if (open==='fr') { closeSheet(); return true; }
   if (left && !busy && !open) { backToRes(); return true; }
   if (open==='set' && key()) { closeSheet(); if(res&&img) openSheet('res'); return true; }
   if (open==='upd') { closeSheet(); if(res&&img) openSheet('res'); return true; }
@@ -1352,6 +1421,170 @@ const keepVisible = () => setTimeout(() => {
 }, 60);
 document.addEventListener('focusin', e => { if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { keepVisible(); setTimeout(keepVisible, 350); } });
 window.addEventListener('resize', keepVisible);
+
+/* ---------- Streak & Freunde ---------- */
+const SB = { url: '__SB_URL__', key: '__SB_KEY__' };
+const sbOn = () => /^https:\/\//.test(SB.url) && SB.key.length > 20;
+const dkey = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dayShift = (k, n) => { const d = new Date(k+'T12:00:00'); d.setDate(d.getDate()+n); return dkey(d); };
+const getDays = () => { try { return JSON.parse(store.get('scanDays','{}')) || {}; } catch { return {}; } };
+const scanDayMap = () => {
+  const m = getDays();
+  hist.forEach(h => { if (h.at) { const k = dkey(new Date(h.at)); if (!m[k]) m[k] = 1; } });
+  return m;
+};
+const streakInfo = () => {
+  const m = scanDayMap(), today = dkey(new Date()), yest = dayShift(today, -1);
+  const doneToday = !!m[today];
+  let streak = 0, k = doneToday ? today : yest;
+  while (m[k] && streak < 5000) { streak++; k = dayShift(k, -1); }
+  let last = null; if (doneToday) last = today; else if (m[yest]) last = yest;
+  // längste Serie
+  const keys = Object.keys(m).sort(); let best = 0, run = 0, prev = null;
+  keys.forEach(x => { run = (prev && dayShift(prev, 1) === x) ? run+1 : 1; best = Math.max(best, run); prev = x; });
+  best = Math.max(best, +store.get('bestStreak','0'));
+  if (best > +store.get('bestStreak','0')) store.set('bestStreak', String(best));
+  return { streak, best, doneToday, last, today, todayN: m[today] || 0, map: m };
+};
+const markScanDay = () => {
+  const m = getDays(), k = dkey(new Date()), first = store.get('streakDay','') !== k;
+  store.set('streakDay', k);
+  m[k] = (m[k]||0) + 1;
+  const keys = Object.keys(m).sort(); while (keys.length > 800) delete m[keys.shift()];
+  store.set('scanDays', JSON.stringify(m));
+  drawStreakBtn(first);
+  if (first) { const s = streakInfo().streak; setTimeout(() => toast(s > 1 ? `🔥 ${s} Tage am Stück!` : '🔥 Streak gestartet!'), 1400); }
+  sbSync();
+};
+const drawStreakBtn = pop => {
+  const s = streakInfo(), b = $('frBtn');
+  $('stN').textContent = s.streak; b.classList.toggle('on', s.doneToday);
+  if (pop) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+};
+const drawStreak = () => {
+  const s = streakInfo(), off = !s.streak || !s.doneToday;
+  $('sHero').classList.toggle('off', off);
+  countUp($('sNum'), s.streak);
+  $('sLbl').textContent = s.streak === 1 ? 'Tag am Stück' : 'Tage am Stück';
+  const st = $('sState');
+  if (s.doneToday) { st.className = 'sstate'; st.textContent = '✓ Heute erledigt, bis morgen!'; }
+  else if (s.streak) { st.className = 'sstate risk'; st.textContent = `Scanne heute noch was, sonst ist deine ${s.streak}-Tage-Streak weg!`; }
+  else { st.className = 'sstate risk'; st.textContent = 'Scanne heute etwas, um eine Streak zu starten'; }
+  const wd = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+  $('sWeek').innerHTML = [6,5,4,3,2,1,0].map(n => { const k = dayShift(s.today, -n), d = new Date(k+'T12:00:00'); return `<div class="${s.map[k]?'y':''}${n?'':' t'}"><i>${s.map[k]?'🔥':''}</i>${n?wd[d.getDay()]:'Heute'}</div>`; }).join('');
+  $('sBest').textContent = s.best ? `Längste Streak: ${s.best} ${s.best===1?'Tag':'Tage'}` : '';
+};
+
+/* Supabase: anonym anmelden, nur Name + Streak + Scans heute teilen */
+let sbSess = null; try { sbSess = JSON.parse(store.get('sbSess','null')); } catch {}
+let sbMe = null; try { sbMe = JSON.parse(store.get('sbMe','null')); } catch {}
+let sbFriends = null; try { sbFriends = JSON.parse(store.get('sbFriends','null')); } catch {}
+const sbSave = (sess) => { sbSess = { access_token: sess.access_token, refresh_token: sess.refresh_token, expires_at: sess.expires_at || (Math.floor(Date.now()/1000) + (sess.expires_in||3600)), uid: sess.user?.id || sbSess?.uid }; store.set('sbSess', JSON.stringify(sbSess)); };
+const sbFetch = async (path, opt = {}, tok) => {
+  const r = await fetch(SB.url + path, { ...opt, headers: { apikey: SB.key, 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}), ...(opt.headers||{}) } });
+  const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch {}
+  return { ok: r.ok, status: r.status, j };
+};
+let sbAuthing = null;
+const sbAuth = () => sbAuthing || (sbAuthing = (async () => {
+  try {
+    if (sbSess && sbSess.expires_at*1000 > Date.now() + 60e3) return sbSess.access_token;
+    if (sbSess?.refresh_token) {
+      const r = await sbFetch('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: JSON.stringify({ refresh_token: sbSess.refresh_token }) });
+      if (r.ok) { sbSave(r.j); return sbSess.access_token; }
+      if (r.status >= 500 || !r.status) throw new Error('Server nicht erreichbar');
+      // Anmeldung verloren: neu anfangen (Freunde müssen sich dann neu adden)
+      sbSess = null; sbMe = null; store.set('sbMe','null');
+    }
+    const r = await sbFetch('/auth/v1/signup', { method: 'POST', body: JSON.stringify({ data: {} }) });
+    if (!r.ok) throw new Error(r.j?.msg || r.j?.error_description || r.j?.message || ('Anmeldung fehlgeschlagen ('+r.status+')'));
+    sbSave(r.j); return sbSess.access_token;
+  } finally { sbAuthing = null; }
+})());
+const sbApi = async (path, opt) => {
+  let t = await sbAuth(), r = await sbFetch(path, opt, t);
+  if (r.status === 401) { sbSess.expires_at = 0; t = await sbAuth(); r = await sbFetch(path, opt, t); }
+  if (!r.ok) throw new Error(r.j?.message || r.j?.msg || ('Fehler '+r.status));
+  return r.j;
+};
+const sbProfile = async () => {
+  await sbAuth();
+  if (sbMe && sbMe.id === sbSess.uid) return sbMe;
+  let rows = await sbApi(`/rest/v1/profiles?id=eq.${sbSess.uid}&select=*`);
+  if (!rows.length) rows = await sbApi('/rest/v1/profiles', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ id: sbSess.uid, name: store.get('myName','') || 'wesmal-Fan' }) });
+  sbMe = rows[0]; store.set('sbMe', JSON.stringify(sbMe)); return sbMe;
+};
+let sbSyncT = null;
+const sbSync = () => { if (!sbOn() || !sbMe) return; clearTimeout(sbSyncT); sbSyncT = setTimeout(sbPush, 800); };
+const sbPush = async () => {
+  try {
+    await sbProfile(); const s = streakInfo();
+    const body = { streak: s.streak, best: s.best, today: s.todayN, day: s.last || sbMe.day || null, updated_at: new Date().toISOString() };
+    await sbApi(`/rest/v1/profiles?id=eq.${sbSess.uid}`, { method: 'PATCH', body: JSON.stringify(body) });
+    Object.assign(sbMe, body); store.set('sbMe', JSON.stringify(sbMe));
+  } catch {}
+};
+const friendState = f => {
+  // Streak gilt nur, wenn zuletzt heute oder gestern gescannt wurde
+  const today = dkey(new Date()), yest = dayShift(today, -1);
+  if (f.day === today) return { streak: f.streak, txt: f.today ? `heute ${f.today} ${f.today===1?'Scan':'Scans'} ✓` : 'heute erledigt ✓', cls: 'ok', on: true };
+  if (f.day === yest) return { streak: f.streak, txt: 'heute noch offen', cls: 'risk', on: false };
+  return { streak: 0, txt: f.day ? 'Streak verloren' : 'noch keine Streak', cls: '', on: false };
+};
+const avColor = s => { let h = 7; for (const c of String(s)) h = (h*131 + c.charCodeAt(0)*977) % 100003; return `hsl(${(h*137)%360} 80% 72%)`; };
+const xIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+let frErr = '';
+const drawFriends = () => {
+  const box = $('frBox');
+  if (!sbOn()) { box.innerHTML = '<h3>Freunde</h3><div class="fempty"><b>👥</b>Freunde kommen mit dem nächsten Update.</div>'; return; }
+  if (!sbMe) { box.innerHTML = `<h3>Freunde</h3><div class="fempty"><b>👥</b>${frErr ? esc(frErr) : 'Verbinde …'}</div>`; return; }
+  const s = streakInfo();
+  const me = { id: sbMe.id, name: sbMe.name, streak: s.streak, today: s.todayN, day: s.last, me: true };
+  const list = [me, ...(sbFriends||[])].map(f => ({ ...f, st: f.me ? { streak: s.streak, txt: s.doneToday ? `heute ${s.todayN} ${s.todayN===1?'Scan':'Scans'} ✓` : (s.streak ? 'heute noch offen' : 'noch keine Streak'), cls: s.doneToday ? 'ok' : (s.streak ? 'risk' : ''), on: s.doneToday } : friendState(f) }))
+    .sort((a,b) => b.st.streak - a.st.streak || (b.st.on - a.st.on) || (a.me ? -1 : 1));
+  const rows = list.map((f,k) => `<div class="fr${f.me?' me':''}" style="animation-delay:${k*.05}s"><span class="rk">${k+1}</span><div class="av" style="background:${avColor(f.id)}">${esc((f.name||'?').trim().charAt(0).toUpperCase())}</div><div class="nm"><b>${esc(f.name)}${f.me?' (du)':''}</b><span class="${f.st.cls}">${esc(f.st.txt)}</span></div><div class="st${f.st.on?'':' off'}">🔥 ${f.st.streak}</div>${f.me?'':`<button class="x" data-rm="${esc(f.id)}" data-nm="${esc(f.name)}" aria-label="Entfernen">${xIcon}</button>`}</div>`).join('');
+  box.innerHTML = `<h3>Rangliste</h3><div class="flist">${rows}</div>
+    ${(sbFriends||[]).length ? '' : '<div class="fempty" style="margin-top:8px"><b>👋</b>Noch keine Freunde. Schick deinen Code, oder gib den Code von einem Freund ein.</div>'}
+    <h3>Dein Code</h3>
+    <div class="fcode"><div><small>Freunde geben diesen Code ein</small><b>${esc(sbMe.code)}</b></div><button id="frShare">Teilen</button></div>
+    <h3>Freund hinzufügen</h3>
+    <div class="fadd"><input id="frCode" maxlength="6" placeholder="Code von deinem Freund" autocomplete="off" spellcheck="false" enterkeyhint="go"><button id="frAdd">Adden</button></div>
+    <h3>Dein Name</h3>
+    <div class="fname"><input id="frName" maxlength="24" value="${esc(sbMe.name)}" enterkeyhint="done"><button id="frNameGo">Speichern</button></div>
+    <p class="fnote">Deine Freunde sehen nur deinen Namen, deine Streak und wie viele Scans du heute gemacht hast. Kein Essen, keine Fotos.</p>`;
+  $('frShare').onclick = () => { buzz(); const t = `Lass uns auf wesmal Freunde sein 🔥 Mein Code: ${sbMe.code}\nApp: https://github.com/${REPO}/releases/latest`; if (A?.share) A.share(t); else if (navigator.share) navigator.share({ text: t }).catch(()=>{}); else copy(t, 'Code kopiert'); };
+  const add = async () => {
+    const c = $('frCode').value.trim().toUpperCase(); if (c.length < 6) { toast('Der Code hat 6 Zeichen', 1); return; }
+    $('frAdd').disabled = true;
+    try { const r = await sbApi('/rest/v1/rpc/add_friend', { method: 'POST', body: JSON.stringify({ friend_code: c }) });
+      if (r?.ok) { buzz(); toast(`${r.name} ist jetzt dein Freund 🎉`); await loadFriends(); } else toast(r?.err || 'Hat nicht geklappt', 1);
+    } catch (e) { toast(navigator.onLine ? 'Hat nicht geklappt: ' + e.message : 'Kein Internet', 1); }
+    finally { const b = $('frAdd'); if (b) b.disabled = false; }
+  };
+  $('frAdd').onclick = add; $('frCode').onkeydown = e => { if (e.key === 'Enter') add(); };
+  const saveName = async () => {
+    const n = $('frName').value.trim().slice(0,24); if (!n) return;
+    try { await sbApi(`/rest/v1/profiles?id=eq.${sbSess.uid}`, { method: 'PATCH', body: JSON.stringify({ name: n }) }); sbMe.name = n; store.set('sbMe', JSON.stringify(sbMe)); store.set('myName', n); $('frName').blur(); toast('Name gespeichert'); drawFriends(); }
+    catch (e) { toast('Speichern ging nicht', 1); }
+  };
+  $('frNameGo').onclick = saveName; $('frName').onkeydown = e => { if (e.key === 'Enter') saveName(); };
+  box.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
+    if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.style.background = 'rgba(255,107,74,.25)'; b.style.color = '#ff8a6e'; toast(`Nochmal tippen, um ${b.dataset.nm} zu entfernen`); setTimeout(() => { b.dataset.sure = ''; b.style.background = ''; b.style.color = ''; }, 3000); return; }
+    sbApi('/rest/v1/rpc/remove_friend', { method: 'POST', body: JSON.stringify({ friend: b.dataset.rm }) }).then(loadFriends).catch(() => toast('Entfernen ging nicht', 1));
+  });
+};
+const loadFriends = async () => {
+  try {
+    await sbProfile(); frErr = '';
+    sbFriends = await sbApi(`/rest/v1/profiles?id=neq.${sbSess.uid}&select=id,name,streak,best,today,day`);
+    store.set('sbFriends', JSON.stringify(sbFriends));
+  } catch (e) { frErr = navigator.onLine ? 'Verbindung fehlgeschlagen: ' + e.message : 'Kein Internet. Freunde laden, sobald du online bist.'; }
+  if (open === 'fr') drawFriends();
+};
+$('frBtn').onclick = () => { buzz(); drawStreak(); drawFriends(); $('fr').querySelector('.sc').scrollTop = 0; openSheet('fr'); if (sbOn()) loadFriends().then(sbPush); };
+$('frBack').onclick = () => window.wesmalBack();
+drawStreakBtn();
+if (sbOn() && sbMe) setTimeout(sbPush, 4000);
 
 /* ---------- boot ---------- */
 drawSeg();
