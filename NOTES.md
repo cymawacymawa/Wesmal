@@ -1,2 +1,2 @@
 Neu:
-• Streak-Kalender zeigt erst die letzten 7 Tage. Mit „Mehr anzeigen“ klappst du den ganzen Kalender auf
+• Rangliste „Alle“: Neben deinen Freunden siehst du jetzt auch die Top 50 aller wesmal-Nutzer mit laufender Streak. Deine Freunde sind dort markiert

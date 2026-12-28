@@ -406,6 +406,12 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
 .fname{display:flex;gap:8px;margin-top:10px}
 .fname input{flex:1;min-width:0;height:46px;border-radius:14px;background:var(--s2);padding:0 14px;font-size:16px;font-weight:700;outline:none}
 .fname button{height:46px;padding:0 14px;border-radius:14px;background:var(--s3);font-weight:700;font-size:14px}
+.rtabs{display:flex;align-items:flex-end;justify-content:space-between;margin:22px 0 10px}
+.rtabs h3{margin:0}
+.seg2{display:flex;background:var(--s2);border-radius:12px;padding:3px}
+.seg2 button{height:32px;padding:0 14px;border-radius:9px;font-size:13px;font-weight:800;color:var(--mute)}
+.seg2 button.on{background:var(--s3);color:var(--ink)}
+.ftag{font-size:11px;font-weight:800;color:var(--lime);background:rgba(200,245,96,.12);padding:4px 8px;border-radius:8px;flex:none}
 .fnote{font-size:12.5px;color:var(--mute);margin-top:16px;line-height:1.45}
 </style>
 </head>
@@ -1594,11 +1600,15 @@ const drawFriends = () => {
   if (!sbMe) { box.innerHTML = `<h3>Freunde</h3><div class="fempty"><b>👥</b>${frErr ? esc(frErr) : 'Verbinde …'}</div>`; return; }
   const s = streakInfo();
   const me = { id: sbMe.id, name: sbMe.name, streak: s.streak, today: s.todayN, day: s.last, me: true };
-  const list = [me, ...(sbFriends||[])].map(f => ({ ...f, st: f.me ? { streak: s.streak, txt: s.doneToday ? `heute ${s.todayN} ${s.todayN===1?'Scan':'Scans'} ✓` : (s.streak ? 'heute noch offen' : 'noch keine Streak'), cls: s.doneToday ? 'ok' : (s.streak ? 'risk' : ''), on: s.doneToday } : friendState(f) }))
+  const pool = rankTab === 'all' ? [me, ...(sbAll||[]).filter(f => f.id !== sbMe.id)] : [me, ...(sbFriends||[])];
+  let list = pool.map(f => ({ ...f, st: f.me ? { streak: s.streak, txt: s.doneToday ? `heute ${s.todayN} ${s.todayN===1?'Scan':'Scans'} ✓` : (s.streak ? 'heute noch offen' : 'noch keine Streak'), cls: s.doneToday ? 'ok' : (s.streak ? 'risk' : ''), on: s.doneToday } : friendState(f) }))
     .sort((a,b) => b.st.streak - a.st.streak || (b.st.on - a.st.on) || (a.me ? -1 : 1));
-  const rows = list.map((f,k) => `<div class="fr${f.me?' me':''}" style="animation-delay:${k*.05}s"><span class="rk">${k+1}</span><div class="av" style="background:${avColor(f.id)}">${avHtml(f.me ? sbMe : f)}</div><div class="nm"><b>${esc(f.name)}${f.me?' (du)':''}</b><span class="${f.st.cls}">${esc(f.st.txt)}</span></div><div class="st${f.st.on?'':' off'}">🔥 ${f.st.streak}</div>${f.me?'':`<button class="x" data-rm="${esc(f.id)}" data-nm="${esc(f.name)}" aria-label="Entfernen">${xIcon}</button>`}</div>`).join('');
-  box.innerHTML = `<h3>Rangliste</h3><div class="flist">${rows}</div>
-    ${(sbFriends||[]).length ? '' : '<div class="fempty" style="margin-top:8px"><b>👋</b>Noch keine Freunde. Schick deinen Code, oder gib den Code von einem Freund ein.</div>'}
+  if (rankTab === 'all') list = list.filter(f => f.me || f.st.streak > 0);
+  const friendIds = new Set((sbFriends||[]).map(f => f.id));
+  const rows = list.map((f,k) => `<div class="fr${f.me?' me':''}" style="animation-delay:${k*.05}s"><span class="rk">${k+1}</span><div class="av" style="background:${avColor(f.id)}">${avHtml(f.me ? sbMe : f)}</div><div class="nm"><b>${esc(f.name)}${f.me?' (du)':''}</b><span class="${f.st.cls}">${esc(f.st.txt)}</span></div><div class="st${f.st.on?'':' off'}">🔥 ${f.st.streak}</div>${f.me || rankTab==='all' ? (rankTab==='all' && friendIds.has(f.id) ? '<span class="ftag">Freund</span>' : '') :`<button class="x" data-rm="${esc(f.id)}" data-nm="${esc(f.name)}" aria-label="Entfernen">${xIcon}</button>`}</div>`).join('');
+  const allNote = rankTab !== 'all' ? '' : sbAllErr ? `<div class="fempty" style="margin-top:8px">${esc(sbAllErr)}</div>` : sbAll === null ? '<div class="fempty" style="margin-top:8px">Lade …</div>' : '';
+  box.innerHTML = `<div class="rtabs"><h3>Rangliste</h3><div class="seg2"><button data-rt="fr" class="${rankTab!=='all'?'on':''}">Freunde</button><button data-rt="all" class="${rankTab==='all'?'on':''}">Alle</button></div></div><div class="flist">${rows}</div>${allNote}
+    ${rankTab === 'all' || (sbFriends||[]).length ? '' : '<div class="fempty" style="margin-top:8px"><b>👋</b>Noch keine Freunde. Schick deinen Code, oder gib den Code von einem Freund ein.</div>'}
     <h3>Dein Code</h3>
     <div class="fcode"><div><small>Freunde geben diesen Code ein</small><b>${esc(sbMe.code)}</b></div><button id="frShare">Teilen</button></div>
     <h3>Freund hinzufügen</h3>
@@ -1606,7 +1616,7 @@ const drawFriends = () => {
     <h3>Dein Profil</h3>
     <div class="fprof"><button class="fav" id="frAv" style="background:${avColor(sbMe.id)}" aria-label="Profilbild ändern">${avHtml(sbMe)}<em><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg></em></button>
     <div class="fname"><input id="frName" maxlength="24" value="${esc(sbMe.name)}" enterkeyhint="done" aria-label="Dein Name"><button id="frNameGo">Speichern</button></div></div>
-    <p class="fnote">Deine Freunde sehen nur dein Profilbild, deinen Namen, deine Streak und wie viele Scans du heute gemacht hast. Kein Essen, keine Essensfotos.</p>`;
+    <p class="fnote">In „Alle“ sehen alle wesmal-Nutzer dein Profilbild, deinen Namen und deine Streak, solange sie läuft. Deine Freunde sehen nur dein Profilbild, deinen Namen, deine Streak und wie viele Scans du heute gemacht hast. Kein Essen, keine Essensfotos.</p>`;
   $('frShare').onclick = () => { buzz(); const t = `Lass uns auf wesmal Freunde sein 🔥 Mein Code: ${sbMe.code}\nApp: https://github.com/${REPO}/releases/latest`; if (A?.share) A.share(t); else if (navigator.share) navigator.share({ text: t }).catch(()=>{}); else copy(t, 'Code kopiert'); };
   const add = async () => {
     const c = $('frCode').value.trim().toUpperCase(); if (c.length < 6) { toast('Der Code hat 6 Zeichen', 1); return; }
@@ -1616,6 +1626,7 @@ const drawFriends = () => {
     } catch (e) { toast(navigator.onLine ? 'Hat nicht geklappt: ' + e.message : 'Kein Internet', 1); }
     finally { const b = $('frAdd'); if (b) b.disabled = false; }
   };
+  box.querySelectorAll('[data-rt]').forEach(b => b.onclick = () => { if (rankTab === b.dataset.rt) return; buzz(); rankTab = b.dataset.rt; drawFriends(); if (rankTab === 'all') loadAll(); });
   $('frAdd').onclick = add; $('frCode').onkeydown = e => { if (e.key === 'Enter') add(); };
   const saveName = async () => {
     const n = $('frName').value.trim().slice(0,24); if (!n) return;
@@ -1648,6 +1659,12 @@ $('avFile').onchange = () => {
   };
   im.onerror = () => { URL.revokeObjectURL(url); toast('Bild konnte nicht geöffnet werden', 1); };
   im.src = url;
+};
+let rankTab = 'fr', sbAll = null, sbAllErr = '';
+const loadAll = async () => {
+  try { sbAll = await sbApi('/rest/v1/rpc/leaderboard', { method: 'POST', body: '{}' }); sbAllErr = ''; }
+  catch (e) { sbAllErr = /leaderboard|function|404/i.test(e.message) ? 'Die Rangliste „Alle“ muss erst in Supabase eingerichtet werden (rangliste.sql).' : (navigator.onLine ? 'Laden ging nicht' : 'Kein Internet'); }
+  if (open === 'fr' && rankTab === 'all') drawFriends();
 };
 const loadFriends = async () => {
   try {
