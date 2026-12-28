@@ -324,7 +324,10 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
 .uhint{margin-top:14px;padding-top:14px;border-top:1px solid var(--s3);font-size:12.5px;line-height:1.45;color:var(--mute)}
 .uhint button{display:block;margin-top:10px;height:36px;padding:0 14px;border-radius:99px;background:var(--s3);color:var(--ink);font-weight:700;font-size:13px}
 .streakbtn{height:44px;padding:0 13px 0 10px;border-radius:22px;display:flex;align-items:center;gap:4px;background:rgba(30,28,36,.55);font-weight:900;font-size:16px}
-.streakbtn i{font-style:normal;font-size:19px;filter:grayscale(1);opacity:.55;transition:.3s}
+.streakbtn i{display:block;width:17px;height:22px;filter:grayscale(1);opacity:.5;transition:.3s}
+.streakbtn i .flame{width:100%;height:100%;overflow:visible}
+.streakbtn:not(.on) .flame g{animation:none}
+.streakbtn.on i{filter:drop-shadow(0 0 6px rgba(255,120,30,.8))}
 .streakbtn.on i{filter:none;opacity:1}
 .streakbtn.on{background:linear-gradient(135deg,rgba(255,140,40,.32),rgba(255,70,60,.22));box-shadow:inset 0 0 0 1px rgba(255,160,60,.35)}
 .streakbtn.pop i{animation:spop .7s cubic-bezier(.2,1.6,.4,1)}
@@ -332,22 +335,40 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
 .shero{position:relative;text-align:center;padding:18px 0 22px;margin:0 -20px;overflow:hidden}
 .shero:before{content:"";position:absolute;left:50%;top:-40px;width:360px;height:300px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(255,120,40,.35),transparent);pointer-events:none}
 .shero.off:before{background:radial-gradient(closest-side,rgba(150,140,170,.16),transparent)}
-.sflame{position:relative;font-size:84px;line-height:1;height:96px}
-.sflame span{display:inline-block;animation:flick 2.2s ease-in-out infinite;transform-origin:50% 90%;filter:drop-shadow(0 8px 30px rgba(255,110,40,.6))}
-.shero.off .sflame span{filter:grayscale(1);opacity:.4;animation:none}
+.sflame{position:relative;width:92px;height:118px;margin:0 auto}
+.sflame .flame{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 18px rgba(255,110,30,.75)) drop-shadow(0 10px 40px rgba(255,60,20,.45))}
+.flame g{transform-box:fill-box;transform-origin:50% 100%}
+.flame .f1{animation:fl1 1.1s ease-in-out infinite alternate}
+.flame .f2{animation:fl2 .8s ease-in-out infinite alternate}
+.flame .f3{animation:fl3 .6s ease-in-out infinite alternate}
+@keyframes fl1{0%{transform:scale(1,1) skewX(0)}35%{transform:scale(1.03,.95) skewX(2deg)}70%{transform:scale(.97,1.06) skewX(-2.5deg)}100%{transform:scale(1.02,1.02) skewX(1deg)}}
+@keyframes fl2{0%{transform:scale(1,1) skewX(-2deg)}50%{transform:scale(.94,1.09) skewX(3deg)}100%{transform:scale(1.05,.96) skewX(-1deg)}}
+@keyframes fl3{0%{transform:scale(1,1) translateY(0)}50%{transform:scale(.9,1.14) translateY(-2px)}100%{transform:scale(1.08,.94) translateY(1px)}}
+.em{position:absolute;left:50%;bottom:30px;width:5px;height:5px;border-radius:50%;background:#ffc04a;box-shadow:0 0 8px 2px rgba(255,150,40,.9);opacity:0;animation:ember 1.8s ease-out infinite}
+.e1{margin-left:-14px}.e2{margin-left:10px;animation-delay:.5s;width:4px;height:4px}.e3{margin-left:-2px;animation-delay:1s}.e4{margin-left:18px;animation-delay:1.35s;width:3px;height:3px}
+@keyframes ember{0%{opacity:0;transform:translate(0,0)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx,-8px),-110px) scale(.4)}}
+.e2{--dx:12px}.e3{--dx:-16px}.e4{--dx:6px}
+.shero.off .sflame .flame{filter:grayscale(1) brightness(.7);opacity:.45}
+.shero.off .flame g{animation-play-state:paused}
+.shero.off .em{display:none}
 @keyframes flick{0%,100%{transform:scale(1) rotate(0)}30%{transform:scale(1.06,1.1) rotate(-2deg)}60%{transform:scale(.97,1.03) rotate(2deg)}}
 .shero>b{position:relative;display:block;font-size:76px;font-weight:900;letter-spacing:-.05em;line-height:1;margin-top:4px;background:linear-gradient(180deg,#fff,#ffc58a);-webkit-background-clip:text;background-clip:text;color:transparent}
 .shero.off>b{background:linear-gradient(180deg,#fff,#9a94a6);-webkit-background-clip:text;background-clip:text}
 .slbl{position:relative;font-weight:800;color:var(--mute);margin-top:2px}
 .sstate{position:relative;display:inline-block;max-width:calc(100% - 56px);margin-top:14px;padding:8px 14px;border-radius:99px;font-size:13.5px;font-weight:700;background:rgba(200,245,96,.13);color:var(--lime)}
 .sstate.risk{background:rgba(255,140,40,.15);color:#ffb070}
-.sweek{position:relative;display:flex;justify-content:center;gap:8px;margin-top:18px}
-.sweek div{width:38px;text-align:center;font-size:11.5px;font-weight:700;color:var(--mute)}
-.sweek div i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--s2);font-style:normal;font-size:18px;margin-bottom:5px}
-.sweek div.y i{background:linear-gradient(135deg,#ff9a3c,#ff5a3c);box-shadow:0 4px 16px rgba(255,100,50,.35)}
-.sweek div.t{color:var(--ink)}
-.sweek div.t i{box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
-.sweek div.t.y i{box-shadow:0 4px 16px rgba(255,100,50,.35),inset 0 0 0 2px rgba(255,255,255,.5)}
+.scal{position:relative;display:grid;grid-template-columns:repeat(7,1fr);row-gap:6px;margin:18px 24px 0;padding:14px 10px 12px;background:rgba(33,30,42,.7);border:1px solid rgba(255,255,255,.05);border-radius:22px}
+.scal .h{font-size:11px;font-weight:800;color:var(--mute);text-align:center;padding-bottom:4px}
+.scal .m{grid-column:1/-1;text-align:left;font-size:12px;font-weight:800;color:var(--mute);padding:6px 6px 2px}
+.scal .d{position:relative;height:36px;display:grid;place-items:center;font-size:13px;font-weight:700;color:#6f697c}
+.scal .d span{position:relative;z-index:1;width:32px;height:32px;border-radius:50%;display:grid;place-items:center}
+.scal .d.y{color:#fff}
+.scal .d.y span{background:linear-gradient(135deg,#ff9a3c,#ff4d2e);box-shadow:0 3px 12px rgba(255,90,40,.35)}
+.scal .d.y.jl:before{content:"";position:absolute;left:0;right:50%;top:6px;bottom:6px;background:#ff6a33}
+.scal .d.y.jr:after{content:"";position:absolute;left:50%;right:0;top:6px;bottom:6px;background:#ff6a33}
+.scal .d.t span{box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
+.scal .d.t:not(.y){color:var(--ink)}
+.scal .d.f{opacity:.25}
 .sbest{position:relative;margin-top:14px;font-size:13px;font-weight:700;color:var(--mute)}
 .fcode{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,var(--s2),var(--s1));border:1px solid rgba(255,255,255,.06);border-radius:20px;padding:14px 14px 14px 18px}
 .fcode div{flex:1}.fcode small{display:block;font-size:12px;font-weight:700;color:var(--mute)}
@@ -372,6 +393,13 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
 .fr .x svg{width:16px;height:16px}
 .fempty{text-align:center;padding:22px 10px;color:var(--mute);font-size:14px;line-height:1.45;background:var(--s2);border-radius:18px}
 .fempty b{display:block;font-size:30px;margin-bottom:6px}
+.fprof{display:flex;align-items:center;gap:14px;margin-top:10px}
+.fav{position:relative;width:72px;height:72px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:30px;font-weight:900;color:#111;overflow:visible}
+.fav img,.fr .av img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.fav em{position:absolute;right:-2px;bottom:-2px;width:28px;height:28px;border-radius:50%;background:var(--lime);display:grid;place-items:center;box-shadow:0 0 0 3px var(--bg)}
+.fav em svg{width:15px;height:15px;color:#111}
+.fprof .fname{flex:1;margin-top:0;min-width:0}
+.fr .av{overflow:hidden}
 .fname{display:flex;gap:8px;margin-top:10px}
 .fname input{flex:1;min-width:0;height:46px;border-radius:14px;background:var(--s2);padding:0 14px;font-size:16px;font-weight:700;outline:none}
 .fname button{height:46px;padding:0 14px;border-radius:14px;background:var(--s3);font-weight:700;font-size:14px}
@@ -390,7 +418,7 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
   <div class="top">
     <button class="iconbtn cancel" id="cancel" aria-label="Scan abbrechen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="logo">wesmal<i>.</i></div>
-    <div class="topr"><button class="streakbtn" id="frBtn" aria-label="Streak und Freunde"><i>🔥</i><b id="stN">0</b></button><button class="iconbtn" id="histBtn" aria-label="Verlauf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg><span class="badge" id="badge"></span></button>
+    <div class="topr"><button class="streakbtn" id="frBtn" aria-label="Streak und Freunde"><i><svg class="flame" viewBox="0 0 100 130" aria-hidden="true"><defs><linearGradient id="fgB1" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff3d1f"/><stop offset=".6" stop-color="#ff7a1a"/><stop offset="1" stop-color="#ffb02e"/></linearGradient><linearGradient id="fgB2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff8a1c"/><stop offset="1" stop-color="#ffd23f"/></linearGradient><linearGradient id="fgB3" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#fff8d6"/></linearGradient></defs><g class="f1"><path fill="url(#fgB1)" d="M50 4C62 30 88 46 88 82c0 26-18 44-38 44S12 108 12 82c0-22 16-32 20-52 8 14 12 20 16 22-2-18-4-32 2-48z"/></g><g class="f2"><path fill="url(#fgB2)" d="M52 38c8 18 24 30 24 52 0 18-12 30-26 30S24 108 24 90c0-14 10-22 13-34 5 9 8 13 11 14-1-12-1-22 4-32z"/></g><g class="f3"><path fill="url(#fgB3)" d="M51 70c5 10 13 17 13 30 0 10-6 17-14 17s-14-7-14-17c0-8 5-13 7-19 3 5 5 7 6 8 0-7 0-13 2-19z"/></g></svg></i><b id="stN">0</b></button><button class="iconbtn" id="histBtn" aria-label="Verlauf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg><span class="badge" id="badge"></span></button>
     <button class="iconbtn" id="gear" aria-label="Einstellungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   </div>
   <div class="ring" id="ring"></div>
@@ -408,6 +436,7 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
     </div>
   </div>
   <input type="file" id="file" accept="image/*" hidden>
+<input type="file" id="avFile" accept="image/*" hidden>
 
   <div class="veil" id="veil"></div>
 
@@ -448,11 +477,11 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
     <div class="phead"><button class="iconbtn" id="frBack" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><b>Streak &amp; Freunde</b></div>
     <div class="sc">
       <div class="shero" id="sHero">
-        <div class="sflame"><span>🔥</span></div>
+        <div class="sflame"><svg class="flame" viewBox="0 0 100 130" aria-hidden="true"><defs><linearGradient id="fgA1" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff3d1f"/><stop offset=".6" stop-color="#ff7a1a"/><stop offset="1" stop-color="#ffb02e"/></linearGradient><linearGradient id="fgA2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff8a1c"/><stop offset="1" stop-color="#ffd23f"/></linearGradient><linearGradient id="fgA3" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#fff8d6"/></linearGradient></defs><g class="f1"><path fill="url(#fgA1)" d="M50 4C62 30 88 46 88 82c0 26-18 44-38 44S12 108 12 82c0-22 16-32 20-52 8 14 12 20 16 22-2-18-4-32 2-48z"/></g><g class="f2"><path fill="url(#fgA2)" d="M52 38c8 18 24 30 24 52 0 18-12 30-26 30S24 108 24 90c0-14 10-22 13-34 5 9 8 13 11 14-1-12-1-22 4-32z"/></g><g class="f3"><path fill="url(#fgA3)" d="M51 70c5 10 13 17 13 30 0 10-6 17-14 17s-14-7-14-17c0-8 5-13 7-19 3 5 5 7 6 8 0-7 0-13 2-19z"/></g></svg><i class="em e1"></i><i class="em e2"></i><i class="em e3"></i><i class="em e4"></i></div>
         <b id="sNum">0</b>
         <div class="slbl" id="sLbl">Tage am Stück</div>
         <div class="sstate" id="sState"></div>
-        <div class="sweek" id="sWeek"></div>
+        <div class="scal" id="sWeek"></div>
         <div class="sbest" id="sBest"></div>
       </div>
       <div id="frBox"></div>
@@ -1475,8 +1504,19 @@ const drawStreak = () => {
   if (s.doneToday) { st.className = 'sstate'; st.textContent = '✓ Heute erledigt, bis morgen!'; }
   else if (s.streak) { st.className = 'sstate risk'; st.textContent = `Scanne heute noch was, sonst ist deine ${s.streak}-Tage-Streak weg!`; }
   else { st.className = 'sstate risk'; st.textContent = 'Scanne heute etwas, um eine Streak zu starten'; }
-  const wd = ['So','Mo','Di','Mi','Do','Fr','Sa'];
-  $('sWeek').innerHTML = [6,5,4,3,2,1,0].map(n => { const k = dayShift(s.today, -n), d = new Date(k+'T12:00:00'); return `<div class="${s.map[k]?'y':''}${n?'':' t'}"><i>${s.map[k]?'🔥':''}</i>${n?wd[d.getDay()]:'Heute'}</div>`; }).join('');
+  // Kalender: so viele Wochen, dass die ganze Streak drauf passt (mind. 5)
+  const td = new Date(s.today+'T12:00:00'), wdi = (td.getDay()+6)%7; // Mo=0
+  const weeks = Math.min(26, Math.max(5, Math.ceil((s.streak + 7 - wdi) / 7) + 1));
+  const start = dayShift(s.today, -(wdi + (weeks-1)*7));
+  const mon = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+  let html = ['Mo','Di','Mi','Do','Fr','Sa','So'].map(x => `<div class="h">${x}</div>`).join(''), lastM = -1;
+  for (let n = 0; n < weeks*7; n++) {
+    const k = dayShift(start, n), d = new Date(k+'T12:00:00'), col = n % 7;
+    const y = !!s.map[k], fut = k > s.today;
+    const jl = y && col > 0 && s.map[dayShift(k,-1)], jr = y && col < 6 && s.map[dayShift(k,1)] && dayShift(k,1) <= s.today;
+    html += `<div class="d${y?' y':''}${k===s.today?' t':''}${fut?' f':''}${jl?' jl':''}${jr?' jr':''}"><span>${d.getDate()}</span></div>`;
+  }
+  $('sWeek').innerHTML = html;
   $('sBest').textContent = s.best ? `Längste Streak: ${s.best} ${s.best===1?'Tag':'Tage'}` : '';
 };
 
@@ -1547,16 +1587,17 @@ const drawFriends = () => {
   const me = { id: sbMe.id, name: sbMe.name, streak: s.streak, today: s.todayN, day: s.last, me: true };
   const list = [me, ...(sbFriends||[])].map(f => ({ ...f, st: f.me ? { streak: s.streak, txt: s.doneToday ? `heute ${s.todayN} ${s.todayN===1?'Scan':'Scans'} ✓` : (s.streak ? 'heute noch offen' : 'noch keine Streak'), cls: s.doneToday ? 'ok' : (s.streak ? 'risk' : ''), on: s.doneToday } : friendState(f) }))
     .sort((a,b) => b.st.streak - a.st.streak || (b.st.on - a.st.on) || (a.me ? -1 : 1));
-  const rows = list.map((f,k) => `<div class="fr${f.me?' me':''}" style="animation-delay:${k*.05}s"><span class="rk">${k+1}</span><div class="av" style="background:${avColor(f.id)}">${esc((f.name||'?').trim().charAt(0).toUpperCase())}</div><div class="nm"><b>${esc(f.name)}${f.me?' (du)':''}</b><span class="${f.st.cls}">${esc(f.st.txt)}</span></div><div class="st${f.st.on?'':' off'}">🔥 ${f.st.streak}</div>${f.me?'':`<button class="x" data-rm="${esc(f.id)}" data-nm="${esc(f.name)}" aria-label="Entfernen">${xIcon}</button>`}</div>`).join('');
+  const rows = list.map((f,k) => `<div class="fr${f.me?' me':''}" style="animation-delay:${k*.05}s"><span class="rk">${k+1}</span><div class="av" style="background:${avColor(f.id)}">${avHtml(f.me ? sbMe : f)}</div><div class="nm"><b>${esc(f.name)}${f.me?' (du)':''}</b><span class="${f.st.cls}">${esc(f.st.txt)}</span></div><div class="st${f.st.on?'':' off'}">🔥 ${f.st.streak}</div>${f.me?'':`<button class="x" data-rm="${esc(f.id)}" data-nm="${esc(f.name)}" aria-label="Entfernen">${xIcon}</button>`}</div>`).join('');
   box.innerHTML = `<h3>Rangliste</h3><div class="flist">${rows}</div>
     ${(sbFriends||[]).length ? '' : '<div class="fempty" style="margin-top:8px"><b>👋</b>Noch keine Freunde. Schick deinen Code, oder gib den Code von einem Freund ein.</div>'}
     <h3>Dein Code</h3>
     <div class="fcode"><div><small>Freunde geben diesen Code ein</small><b>${esc(sbMe.code)}</b></div><button id="frShare">Teilen</button></div>
     <h3>Freund hinzufügen</h3>
     <div class="fadd"><input id="frCode" maxlength="6" placeholder="Code von deinem Freund" autocomplete="off" spellcheck="false" enterkeyhint="go"><button id="frAdd">Adden</button></div>
-    <h3>Dein Name</h3>
-    <div class="fname"><input id="frName" maxlength="24" value="${esc(sbMe.name)}" enterkeyhint="done"><button id="frNameGo">Speichern</button></div>
-    <p class="fnote">Deine Freunde sehen nur deinen Namen, deine Streak und wie viele Scans du heute gemacht hast. Kein Essen, keine Fotos.</p>`;
+    <h3>Dein Profil</h3>
+    <div class="fprof"><button class="fav" id="frAv" style="background:${avColor(sbMe.id)}" aria-label="Profilbild ändern">${avHtml(sbMe)}<em><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg></em></button>
+    <div class="fname"><input id="frName" maxlength="24" value="${esc(sbMe.name)}" enterkeyhint="done" aria-label="Dein Name"><button id="frNameGo">Speichern</button></div></div>
+    <p class="fnote">Deine Freunde sehen nur dein Profilbild, deinen Namen, deine Streak und wie viele Scans du heute gemacht hast. Kein Essen, keine Essensfotos.</p>`;
   $('frShare').onclick = () => { buzz(); const t = `Lass uns auf wesmal Freunde sein 🔥 Mein Code: ${sbMe.code}\nApp: https://github.com/${REPO}/releases/latest`; if (A?.share) A.share(t); else if (navigator.share) navigator.share({ text: t }).catch(()=>{}); else copy(t, 'Code kopiert'); };
   const add = async () => {
     const c = $('frCode').value.trim().toUpperCase(); if (c.length < 6) { toast('Der Code hat 6 Zeichen', 1); return; }
@@ -1572,16 +1613,39 @@ const drawFriends = () => {
     try { await sbApi(`/rest/v1/profiles?id=eq.${sbSess.uid}`, { method: 'PATCH', body: JSON.stringify({ name: n }) }); sbMe.name = n; store.set('sbMe', JSON.stringify(sbMe)); store.set('myName', n); $('frName').blur(); toast('Name gespeichert'); drawFriends(); }
     catch (e) { toast('Speichern ging nicht', 1); }
   };
+  $('frAv').onclick = () => { buzz(); $('avFile').value = ''; $('avFile').click(); };
   $('frNameGo').onclick = saveName; $('frName').onkeydown = e => { if (e.key === 'Enter') saveName(); };
   box.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
     if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.style.background = 'rgba(255,107,74,.25)'; b.style.color = '#ff8a6e'; toast(`Nochmal tippen, um ${b.dataset.nm} zu entfernen`); setTimeout(() => { b.dataset.sure = ''; b.style.background = ''; b.style.color = ''; }, 3000); return; }
     sbApi('/rest/v1/rpc/remove_friend', { method: 'POST', body: JSON.stringify({ friend: b.dataset.rm }) }).then(loadFriends).catch(() => toast('Entfernen ging nicht', 1));
   });
 };
+const avOk = a => typeof a === 'string' && a.startsWith('data:image/jpeg;base64,') && a.length < 40000;
+const avHtml = f => avOk(f?.avatar) ? `<img src="${esc(f.avatar)}" alt="">` : esc((f?.name||'?').trim().charAt(0).toUpperCase());
+let sbNoAv = store.get('sbNoAv','') === '1';
+$('avFile').onchange = () => {
+  const f = $('avFile').files?.[0]; if (!f || !sbMe) return;
+  const im = new Image(), url = URL.createObjectURL(f);
+  im.onload = async () => {
+    URL.revokeObjectURL(url);
+    const S = 192, c = document.createElement('canvas'); c.width = c.height = S;
+    const m = Math.min(im.naturalWidth, im.naturalHeight), x = c.getContext('2d');
+    x.drawImage(im, (im.naturalWidth-m)/2, (im.naturalHeight-m)/2, m, m, 0, 0, S, S);
+    let q = .82, d = c.toDataURL('image/jpeg', q); while (d.length > 36000 && q > .3) { q -= .1; d = c.toDataURL('image/jpeg', q); }
+    try {
+      await sbApi(`/rest/v1/profiles?id=eq.${sbSess.uid}`, { method: 'PATCH', body: JSON.stringify({ avatar: d }) });
+      sbMe.avatar = d; store.set('sbMe', JSON.stringify(sbMe)); sbNoAv = false; store.set('sbNoAv',''); buzz(); toast('Profilbild gespeichert'); drawFriends();
+    } catch (e) { toast(/avatar/i.test(e.message) ? 'Profilbilder sind in Supabase noch nicht eingerichtet' : 'Hochladen ging nicht', 1); }
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); toast('Bild konnte nicht geöffnet werden', 1); };
+  im.src = url;
+};
 const loadFriends = async () => {
   try {
     await sbProfile(); frErr = '';
-    sbFriends = await sbApi(`/rest/v1/profiles?id=neq.${sbSess.uid}&select=id,name,streak,best,today,day`);
+    const cols = 'id,name,streak,best,today,day';
+    try { sbFriends = await sbApi(`/rest/v1/profiles?id=neq.${sbSess.uid}&select=${cols}${sbNoAv ? '' : ',avatar'}`); }
+    catch (e) { if (!/avatar/i.test(e.message)) throw e; sbNoAv = true; store.set('sbNoAv','1'); sbFriends = await sbApi(`/rest/v1/profiles?id=neq.${sbSess.uid}&select=${cols}`); }
     store.set('sbFriends', JSON.stringify(sbFriends));
   } catch (e) { frErr = navigator.onLine ? 'Verbindung fehlgeschlagen: ' + e.message : 'Kein Internet. Freunde laden, sobald du online bist.'; }
   if (open === 'fr') drawFriends();
