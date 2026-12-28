@@ -369,6 +369,9 @@ h3{font-size:13px;font-weight:700;color:var(--mute);margin:22px 0 10px;text-tran
 .scal .d.t span{box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
 .scal .d.t:not(.y){color:var(--ink)}
 .scal .d.f{opacity:.25}
+.smore{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;height:38px;border-radius:12px;font-size:13.5px;font-weight:800;color:var(--mute)}
+.smore svg{width:16px;height:16px}
+.smore:active{background:var(--s3)}
 .sbest{position:relative;margin-top:14px;font-size:13px;font-weight:700;color:var(--mute)}
 .fcode{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,var(--s2),var(--s1));border:1px solid rgba(255,255,255,.06);border-radius:20px;padding:14px 14px 14px 18px}
 .fcode div{flex:1}.fcode small{display:block;font-size:12px;font-weight:700;color:var(--mute)}
@@ -1495,10 +1498,11 @@ const drawStreakBtn = pop => {
   $('stN').textContent = s.streak; b.classList.toggle('on', s.doneToday);
   if (pop) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
 };
-const drawStreak = () => {
+let calOpen = false;
+const drawStreak = (still) => {
   const s = streakInfo(), off = !s.streak || !s.doneToday;
   $('sHero').classList.toggle('off', off);
-  countUp($('sNum'), s.streak);
+  if (still) $('sNum').textContent = s.streak; else countUp($('sNum'), s.streak);
   $('sLbl').textContent = s.streak === 1 ? 'Tag am Stück' : 'Tage am Stück';
   const st = $('sState');
   if (s.doneToday) { st.className = 'sstate'; st.textContent = '✓ Heute erledigt, bis morgen!'; }
@@ -1507,16 +1511,21 @@ const drawStreak = () => {
   // Kalender: so viele Wochen, dass die ganze Streak drauf passt (mind. 5)
   const td = new Date(s.today+'T12:00:00'), wdi = (td.getDay()+6)%7; // Mo=0
   const weeks = Math.min(26, Math.max(5, Math.ceil((s.streak + 7 - wdi) / 7) + 1));
-  const start = dayShift(s.today, -(wdi + (weeks-1)*7));
+  // eingeklappt: die letzten 7 Tage bis heute
+  const start = calOpen ? dayShift(s.today, -(wdi + (weeks-1)*7)) : dayShift(s.today, -6);
+  const wdN = ['So','Mo','Di','Mi','Do','Fr','Sa'];
   const mon = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
-  let html = ['Mo','Di','Mi','Do','Fr','Sa','So'].map(x => `<div class="h">${x}</div>`).join(''), lastM = -1;
-  for (let n = 0; n < weeks*7; n++) {
+  let html = (calOpen ? ['Mo','Di','Mi','Do','Fr','Sa','So'] : [6,5,4,3,2,1,0].map(n => n ? wdN[new Date(dayShift(s.today,-n)+'T12:00:00').getDay()] : 'Heute')).map(x => `<div class="h">${x}</div>`).join('');
+  const cells = calOpen ? weeks*7 : 7;
+  for (let n = 0; n < cells; n++) {
     const k = dayShift(start, n), d = new Date(k+'T12:00:00'), col = n % 7;
     const y = !!s.map[k], fut = k > s.today;
     const jl = y && col > 0 && s.map[dayShift(k,-1)], jr = y && col < 6 && s.map[dayShift(k,1)] && dayShift(k,1) <= s.today;
     html += `<div class="d${y?' y':''}${k===s.today?' t':''}${fut?' f':''}${jl?' jl':''}${jr?' jr':''}"><span>${d.getDate()}</span></div>`;
   }
+  html += `<button class="smore" id="calMore">${calOpen ? 'Weniger anzeigen' : 'Mehr anzeigen'}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${calOpen ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'}"/></svg></button>`;
   $('sWeek').innerHTML = html;
+  $('calMore').onclick = () => { buzz(); calOpen = !calOpen; drawStreak(true); };
   $('sBest').textContent = s.best ? `Längste Streak: ${s.best} ${s.best===1?'Tag':'Tage'}` : '';
 };
 
