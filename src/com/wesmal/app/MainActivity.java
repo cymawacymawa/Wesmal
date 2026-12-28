@@ -52,8 +52,9 @@ public class MainActivity extends Activity {
     private volatile boolean downloading;
     private int cutoutTop = 0;
 
+    private int imeH = 0;
     private void pushInsets() {
-        if (web != null) web.evaluateJavascript("window.wesmalInsets&&wesmalInsets(" + cutoutTop + ")", null);
+        if (web != null) web.evaluateJavascript("window.wesmalInsets&&wesmalInsets(" + cutoutTop + "," + imeH + ")", null);
     }
 
     @SuppressWarnings("deprecation")
@@ -78,6 +79,11 @@ public class MainActivity extends Activity {
         if (hasFocus) {
             hideBars();
             if (tempClip != null && leftApp) clearTempClip(true);
+            else if (tempClip == null && getSharedPreferences("clip", 0).contains("t")) {
+                // App wurde zwischendurch beendet: alten wesmal-Text trotzdem entfernen
+                tempClip = getSharedPreferences("clip", 0).getString("t", null);
+                clearTempClip(true);
+            }
         }
     }
 
@@ -97,12 +103,27 @@ public class MainActivity extends Activity {
         tempClip = text; leftApp = false;
         clipHandler.removeCallbacks(clipTimeout);
         clipHandler.postDelayed(clipTimeout, 120000);
+        // Wecker, damit auch geleert wird, wenn wesmal im Hintergrund eingefroren ist
+        getSharedPreferences("clip", 0).edit().putString("t", text).apply();
+        try {
+            android.app.AlarmManager am = (android.app.AlarmManager) getSystemService(Context.ALARM_SERVICE);
+            long at = android.os.SystemClock.elapsedRealtime() + 120000;
+            if (Build.VERSION.SDK_INT >= 23) am.setAndAllowWhileIdle(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP, at, clipAlarm());
+            else am.set(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP, at, clipAlarm());
+        } catch (Exception ignored) {}
+    }
+
+    private android.app.PendingIntent clipAlarm() {
+        return android.app.PendingIntent.getBroadcast(this, 7, new Intent(this, ClipReceiver.class),
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
     }
 
     private void clearTempClip(boolean checkFirst) {
         String mine = tempClip;
         tempClip = null; leftApp = false;
         clipHandler.removeCallbacks(clipTimeout);
+        getSharedPreferences("clip", 0).edit().remove("t").apply();
+        try { ((android.app.AlarmManager) getSystemService(Context.ALARM_SERVICE)).cancel(clipAlarm()); } catch (Exception ignored) {}
         if (mine == null) return;
         try {
             ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
@@ -282,9 +303,9 @@ public class MainActivity extends Activity {
                 ime = Math.max(0, ins.getSystemWindowInsetBottom());
             }
             if (Build.VERSION.SDK_INT >= 28 && ins.getDisplayCutout() != null) cut = ins.getDisplayCutout().getSafeInsetTop();
-            v.setPadding(0, 0, 0, ime);
             float d = getResources().getDisplayMetrics().density;
             cutoutTop = Math.round(cut / d);
+            imeH = Math.round(ime / d);
             pushInsets();
             return ins;
         });
@@ -397,10 +418,7 @@ public class MainActivity extends Activity {
         public void copyTemp(String text) { runOnUiThread(() -> MainActivity.this.copyTemp(text)); }
         @JavascriptInterface
         public void copy(String text) {
-            runOnUiThread(() -> {
-                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                cm.setPrimaryClip(ClipData.newPlainText("wesmal", text));
-            });
+            runOnUiThread(() -> MainActivity.this.copyTemp(text));
         }
         @JavascriptInterface
         public void haptic() { runOnUiThread(() -> web.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)); }

@@ -26,5 +26,6 @@
             </intent-filter>
         </activity>
         <receiver android:name=".InstallReceiver" android:exported="false"/>
+        <receiver android:name=".ClipReceiver" android:exported="false"/>
     </application>
 </manifest>
